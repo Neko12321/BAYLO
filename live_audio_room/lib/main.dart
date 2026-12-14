@@ -7,11 +7,16 @@ import 'package:zego_uikit_prebuilt_live_audio_room/zego_uikit_prebuilt_live_aud
 
 // Project imports:
 import 'home_page.dart';
+import 'constants.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
   final navigatorKey = GlobalKey<NavigatorState>();
+  if (!zegoConfigured) {
+    runApp(MyApp(navigatorKey: navigatorKey));
+    return;
+  }
   ZegoUIKit().initLog().then((value) {
     runApp(MyApp(
       navigatorKey: navigatorKey,
@@ -35,12 +40,15 @@ class MyAppState extends State<MyApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
-      home: ZegoUIKitPrebuiltLiveAudioRoomMiniPopScope(
+      title: 'BAYLO',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(useMaterial3: true, colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff8f65ff), brightness: Brightness.dark), scaffoldBackgroundColor: const Color(0xff151222)),
+      home: !zegoConfigured ? const HomePage() : ZegoUIKitPrebuiltLiveAudioRoomMiniPopScope(
         child: HomePage(),
       ),
       navigatorKey: widget.navigatorKey,
       builder: (BuildContext context, Widget? child) {
+        if (!zegoConfigured) return child!;
         return Stack(
           children: [
             child!,

@@ -1,9 +1,9 @@
 name: live_audio_room
-description: A new Flutter project.
+description: BAYLO social and gaming preview.
 
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-version: 1.2.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ">=2.16.2 <4.0.0"

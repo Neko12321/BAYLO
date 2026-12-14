@@ -1,8 +1,5 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:zego_uikit_prebuilt_live_audio_room/zego_uikit_prebuilt_live_audio_room.dart';
-import 'constants.dart';
-import 'live_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({Key? key}) : super(key: key);
@@ -19,47 +16,32 @@ class _HomePageState extends State<HomePage> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Geçerli bir oda kodu gir.')));
       return;
     }
-    if (!zegoConfigured) {
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => _RoomPreview(roomID: id, host: host)));
-      return;
-    }
-    final mini = ZegoUIKitPrebuiltLiveAudioRoomController().minimize;
-    if (mini.isMinimizing) { mini.restore(context, withSafeArea: true); return; }
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => LivePage(roomID: id, isHost: host)));
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => _RoomPreview(roomID: id, host: host)));
   }
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(child: ListView(padding: const EdgeInsets.all(20), children: [
       Row(children: [
         Text('BAYLO', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900, letterSpacing: 2)),
-        const Spacer(), const Chip(label: Text('ALPHA 01'))
+        const Spacer(), const Chip(label: Text('ALPHA 02'))
       ]),
       const SizedBox(height: 20),
-      Container(padding: const EdgeInsets.all(24), decoration: BoxDecoration(borderRadius: BorderRadius.circular(26), gradient: const LinearGradient(colors: [Color(0xff7849ea), Color(0xff38296d)])),
+      Container(padding: const EdgeInsets.all(24), decoration: BoxDecoration(borderRadius: BorderRadius.circular(26), color: const Color(0xfff2edff)),
         child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(Icons.graphic_eq_rounded, size: 36, color: Colors.white),
+          Icon(Icons.graphic_eq_rounded, size: 36, color: Color(0xff7650e9)),
           SizedBox(height: 16),
-          Text('Sesinle bağlan.', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white)),
-          SizedBox(height: 6), Text('Sohbet et, arkadaşlarınla buluş, kendi odanı oluştur.', style: TextStyle(color: Colors.white70)),
+          Text('Sesinle bağlan.', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Color(0xff201832)),
+          SizedBox(height: 6), Text('Sohbet et, arkadaşlarınla buluş, kendi odanı oluştur.', style: TextStyle(color: Colors.black54)),
         ])),
       const SizedBox(height: 24),
       Text('Sesli odalar', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
       const SizedBox(height: 6),
-      Text(zegoConfigured ? 'Oda kodunu paylaş ve arkadaşlarınla buluş.' : 'Yerel önizleme • Canlı ses henüz yapılandırılmadı.'),
+      const Text('Yerel önizleme • Canlı ses henüz yapılandırılmadı.'),
       const SizedBox(height: 18),
       TextField(controller: room, decoration: InputDecoration(labelText: 'Oda kodu', prefixIcon: const Icon(Icons.tag), suffixIcon: IconButton(tooltip: 'Yeni kod', onPressed: () => room.text = (1000 + Random().nextInt(900000)).toString(), icon: const Icon(Icons.refresh)), border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)))),
       const SizedBox(height: 12),
       FilledButton.icon(onPressed: () => enter(true), icon: const Icon(Icons.add), label: const Text('Oda oluştur')),
       OutlinedButton.icon(onPressed: () => enter(false), icon: const Icon(Icons.headphones), label: const Text('Odaya katıl')),
-      const SizedBox(height: 24),
-      Text('Yakında', style: Theme.of(context).textTheme.titleLarge),
-      const SizedBox(height: 12),
-      const Wrap(spacing: 8, runSpacing: 8, children: [
-        Chip(avatar: Icon(Icons.sports_esports_outlined), label: Text('Oyunlar')),
-        Chip(avatar: Icon(Icons.chat_bubble_outline), label: Text('Mesajlar')),
-        Chip(avatar: Icon(Icons.card_giftcard), label: Text('Hediyeler')),
-        Chip(avatar: Icon(Icons.person_outline), label: Text('Profil')),
-      ]),
     ])),
   );
 }

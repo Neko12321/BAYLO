@@ -1,67 +1,23 @@
-// Flutter imports:
 import 'package:flutter/material.dart';
-
-// Package imports:
-import 'package:zego_uikit/zego_uikit.dart';
-import 'package:zego_uikit_prebuilt_live_audio_room/zego_uikit_prebuilt_live_audio_room.dart';
-
-// Project imports:
-import 'home_page.dart';
-import 'constants.dart';
+import 'baylo_shell.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-
-  final navigatorKey = GlobalKey<NavigatorState>();
-  if (!zegoConfigured) {
-    runApp(MyApp(navigatorKey: navigatorKey));
-    return;
-  }
-  ZegoUIKit().initLog().then((value) {
-    runApp(MyApp(
-      navigatorKey: navigatorKey,
-    ));
-  });
+  runApp(const MyApp());
 }
-
-class MyApp extends StatefulWidget {
-  final GlobalKey<NavigatorState> navigatorKey;
-
-  const MyApp({
-    required this.navigatorKey,
-    Key? key,
-  }) : super(key: key);
-
-  @override
-  State<StatefulWidget> createState() => MyAppState();
-}
-
-class MyAppState extends State<MyApp> {
+class MyApp extends StatelessWidget {
+  const MyApp({Key? key}) : super(key: key);
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'BAYLO',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(useMaterial3: true, colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff8f65ff), brightness: Brightness.dark), scaffoldBackgroundColor: const Color(0xff151222)),
-      home: !zegoConfigured ? const HomePage() : ZegoUIKitPrebuiltLiveAudioRoomMiniPopScope(
-        child: HomePage(),
-      ),
-      navigatorKey: widget.navigatorKey,
-      builder: (BuildContext context, Widget? child) {
-        if (!zegoConfigured) return child!;
-        return Stack(
-          children: [
-            child!,
-
-            /// support minimizing
-            ZegoUIKitPrebuiltLiveAudioRoomMiniOverlayPage(
-              contextQuery: () {
-                return widget.navigatorKey.currentState!.context;
-              },
-            ),
-          ],
-        );
-      },
-    );
+    final colors = ColorScheme.fromSeed(seedColor: const Color(0xff7650e9), brightness: Brightness.light);
+    return MaterialApp(title: 'BAYLO', debugShowCheckedModeBanner: false,
+      theme: ThemeData(useMaterial3: true, colorScheme: colors,
+        scaffoldBackgroundColor: Colors.white,
+        appBarTheme: const AppBarTheme(backgroundColor: Colors.white, surfaceTintColor: Colors.transparent),
+        navigationBarTheme: NavigationBarThemeData(backgroundColor: Colors.white, indicatorColor: colors.primaryContainer),
+        inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xfff8f7fa),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.primary))),
+      ), home: const BayloRoot());
   }
 }

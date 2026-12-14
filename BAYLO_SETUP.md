@@ -25,3 +25,6 @@
 - ZEGOCLOUD için sunucu tarafından oluşturulan kısa ömürlü oda token'ları, doğrulanmış kullanıcı kimliği, oda yetkileri ve maliyet sınırları. AppSign / server secret APK veya depoya konulmamalıdır. Mevcut ses örneği kaynak kodda tutulur ancak çağrılmaz.
 - Mesajlaşma, oyun eşleştirme, bildirim ve hediye altyapısı ayrı aşamalarda test edilmeli. Ödeme özelliği bu sürümde yok.
 - Android cihaz testi, erişilebilirlik, güvenlik denetimi ve yayın onayı.
+
+## Alpha 0.2.1
+Hesap işlemleri ve rapor gönderimi artık resmî `supabase_flutter` SDK'sı üzerinden çalışır. Flutter 3.29/Dart 3.7 ile uyumlu sürüm hedeflenmiştir. Oturum kalıcılığı özellikle devre dışı tutulmuştur; gerçek Supabase projesiyle doğrulama ve cihaz testi gereklidir.

@@ -1,0 +1,42 @@
+name: BAYLO Android Preview
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'live_audio_room/**'
+      - '.github/workflows/baylo-android.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: live_audio_room
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          channel: stable
+      - name: Fetch dependencies
+        run: flutter pub get
+      - name: Analyze for compilation errors
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Build debug APK (offline preview)
+        run: flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BAYLO-alpha-debug
+          path: live_audio_room/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7

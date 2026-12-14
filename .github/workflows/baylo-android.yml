@@ -32,8 +32,17 @@ jobs:
         run: flutter pub get
       - name: Analyze for compilation errors
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
-      - name: Build debug APK (offline preview)
-        run: flutter build apk --debug
+      - name: Check runner resources
+        run: |
+          df -h
+          free -h
+      - name: Build ARM64 debug APK (offline preview)
+        run: flutter build apk --debug --target-platform android-arm64 --verbose
+      - name: Check resources on failure
+        if: failure()
+        run: |
+          df -h
+          free -h
       - uses: actions/upload-artifact@v4
         with:
           name: BAYLO-alpha-debug

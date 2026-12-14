@@ -30,7 +30,7 @@ class _HomePageState extends State<HomePage> {
         child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(Icons.graphic_eq_rounded, size: 36, color: Color(0xff7650e9)),
           SizedBox(height: 16),
-          Text('Sesinle bağlan.', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Color(0xff201832)),
+          Text('Sesinle bağlan.', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Color(0xff201832))),
           SizedBox(height: 6), Text('Sohbet et, arkadaşlarınla buluş, kendi odanı oluştur.', style: TextStyle(color: Colors.black54)),
         ])),
       const SizedBox(height: 24),

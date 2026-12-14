@@ -31,3 +31,8 @@ extension LayoutModeExtension on LayoutMode {
     return mapValues[this]!;
   }
 }
+
+// Empty values keep preview builds offline. Never commit production credentials.
+const int yourAppID = int.fromEnvironment('ZEGO_APP_ID');
+const String yourAppSign = String.fromEnvironment('ZEGO_APP_SIGN');
+const bool zegoConfigured = yourAppID > 0 && yourAppSign != '';

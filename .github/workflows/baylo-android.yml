@@ -28,6 +28,11 @@ jobs:
         with:
           flutter-version: '3.29.3'
           channel: stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Bundle offline 3D plaza and licensed assets
+        run: node plaza/prepare.mjs
       - name: Fetch dependencies
         run: flutter pub get
       - name: Analyze for compilation errors

@@ -3,6 +3,7 @@ import 'baylo_auth.dart';
 import 'account_page.dart';
 import 'home_page.dart';
 import 'baylo_visuals.dart';
+import 'plaza_page.dart';
 import 'vendor/social/navigation.dart';
 
 class BayloRoot extends StatefulWidget {
@@ -93,7 +94,7 @@ class _BayloShellState extends State<BayloShell> {
             const Divider(height: 1),
             ListTile(leading: const Icon(Icons.flag_outlined), title: const Text('Sorun bildir'), subtitle: Text(a.isDemo ? 'Demo: gönderim kapalı' : 'Test bildirim formu'), trailing: const Icon(Icons.chevron_right), onTap: busy ? null : report),
             const Divider(height: 1),
-            ListTile(leading: const Icon(Icons.info_outline), title: const Text('BAYLO hakkında'), subtitle: const Text('Voice Alpha 0.4'), onTap: () => showAboutDialog(context: context, applicationName: 'BAYLO', applicationVersion: '0.4.0-alpha', applicationLegalese: 'Geliştirme önizlemesi.')),
+            ListTile(leading: const Icon(Icons.info_outline), title: const Text('BAYLO hakkında'), subtitle: const Text('Voice Alpha 0.5'), onTap: () => showAboutDialog(context: context, applicationName: 'BAYLO', applicationVersion: '0.5.0-alpha', applicationLegalese: 'Geliştirme önizlemesi.')),
           ])),
           const SizedBox(height: 22),
           OutlinedButton.icon(onPressed: busy ? null : logout, icon: const Icon(Icons.logout), label: const Text('Çıkış yap')),
@@ -131,6 +132,8 @@ class _Discover extends StatelessWidget {
         FilledButton.icon(onPressed: onRooms, icon: const Icon(Icons.headphones), label: const Text('Odaları keşfet')),
       ])),
       const SizedBox(height: 24),
+      Card(child: ListTile(leading: const Icon(Icons.public_rounded, color: bayloOrange, size: 38), title: const Text('3D Ana Meydan', style: TextStyle(fontWeight: FontWeight.w900)), subtitle: const Text('Karakterini seç ve meydanda dolaş'), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlazaPage())))),
+      const SizedBox(height: 20),
       const Text('BAYLO’da neler var?', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
       const SizedBox(height: 12),
       _panel(context, Column(children: [

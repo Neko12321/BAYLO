@@ -1,0 +1,70 @@
+name: BAYLO PlayAural Android validation
+on:
+  push:
+    branches: [playaural-base]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: baylo-playaural-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      CI: 'true'
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Apply BAYLO branding and safe placeholder sounds
+        run: node baylo-playaural/prepare-preview.mjs
+      - name: Install upstream dependencies and run native integrity checks
+        working-directory: playaural/mobile_client
+        run: npm ci
+      - name: Regenerate local assets and validate TypeScript
+        working-directory: playaural/mobile_client
+        run: |
+          npm run generate:sounds
+          npm run generate:locales
+          npm run typecheck
+      - name: Generate Android native project
+        working-directory: playaural/mobile_client
+        run: npx expo prebuild --platform android --no-install
+      - name: Compile ARM64 debug APK
+        working-directory: playaural/mobile_client/android
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon -PreactNativeArchitectures=arm64-v8a -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g" --max-workers=2
+      - name: Verify local build output (no public distribution)
+        working-directory: playaural/mobile_client/android
+        run: |
+          test -f app/build/outputs/apk/debug/app-debug.apk
+          ls -lh app/build/outputs/apk/debug/app-debug.apk
+          echo "APK compiled on runner. Publication withheld pending license and safety review." >> "$GITHUB_STEP_SUMMARY"
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the upstream game server
+        run: python -m pip install './playaural/server[dev]'
+      - name: Validate server and game rules
+        working-directory: playaural/server
+        run: python -m pytest -q --maxfail=1

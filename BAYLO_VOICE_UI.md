@@ -1,0 +1,2 @@
+# BAYLO Voice 0.4
+Reference-inspired stage header, white room directory, orange tabs, colored covers and teal ZEGO room background. The room directory cards are explicitly examples of themes, not real user counts or existing rooms. The actual live room remains the official SDK, not a simulated chat. Live credentials and secure server-side room access remain pending. Games, payments, VIP monetization and 3D world are not implemented. The original reference images are not distributed with the app. Decorative covers are native Flutter shapes and emoji.

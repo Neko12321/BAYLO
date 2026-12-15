@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'baylo_auth.dart';
 import 'account_page.dart';
 import 'home_page.dart';
+import 'baylo_visuals.dart';
 import 'vendor/social/navigation.dart';
 
 class BayloRoot extends StatefulWidget {
@@ -30,7 +31,7 @@ class BayloShell extends StatefulWidget {
   State<BayloShell> createState() => _BayloShellState();
 }
 class _BayloShellState extends State<BayloShell> {
-  int tab = 0;
+  int tab = 1;
   bool busy = false;
   static const labels = ['Keşfet', 'Odalar', 'Mesajlar', 'Profil'];
   void toast(String text) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text))); }
@@ -72,15 +73,14 @@ class _BayloShellState extends State<BayloShell> {
     final a = widget.account;
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: tab == 0 ? Text('BAYLO', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2, color: colors.primary)) : Text(labels[tab], style: const TextStyle(fontWeight: FontWeight.w700)),
-        actions: [IconButton(tooltip: 'Bildirimler', icon: const Icon(Icons.notifications_none_rounded), onPressed: () => showDialog<void>(context: context, builder: (context) => AlertDialog(title: const Text('Bildirimler'), content: const Text('Henüz bildirim yok. Canlı bildirimler bu sürümde etkin değil.'), actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Kapat'))])))]),
-      body: IndexedStack(index: tab, children: [
+      body: SafeArea(child: Column(children: [
+        BayloStage(name: a.name, onProfile: () => setState(() => tab = 3)),
+        Expanded(child: IndexedStack(index: tab, children: [
         _Discover(name: a.name, demo: a.isDemo, onRooms: () => setState(() => tab = 1)),
-        const HomePage(),
+        HomePage(name: a.name),
         const _EmptyMessages(),
         ListView(padding: const EdgeInsets.all(20), children: [
-          Center(child: CircleAvatar(radius: 43, backgroundColor: colors.primaryContainer,
-            child: Icon(Icons.person_rounded, size: 44, color: colors.primary))),
+          Center(child: BayloCover(emoji: '🐧', color: const Color(0xff8ab8f2), size: 92)),
           const SizedBox(height: 14),
           Text(a.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
           Text(a.isDemo ? 'Yerel demo hesabı' : a.email, textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)),
@@ -93,13 +93,14 @@ class _BayloShellState extends State<BayloShell> {
             const Divider(height: 1),
             ListTile(leading: const Icon(Icons.flag_outlined), title: const Text('Sorun bildir'), subtitle: Text(a.isDemo ? 'Demo: gönderim kapalı' : 'Test bildirim formu'), trailing: const Icon(Icons.chevron_right), onTap: busy ? null : report),
             const Divider(height: 1),
-            ListTile(leading: const Icon(Icons.info_outline), title: const Text('BAYLO hakkında'), subtitle: const Text('Voice Alpha 0.3'), onTap: () => showAboutDialog(context: context, applicationName: 'BAYLO', applicationVersion: '0.3.0-alpha', applicationLegalese: 'Geliştirme önizlemesi.')),
+            ListTile(leading: const Icon(Icons.info_outline), title: const Text('BAYLO hakkında'), subtitle: const Text('Voice Alpha 0.4'), onTap: () => showAboutDialog(context: context, applicationName: 'BAYLO', applicationVersion: '0.4.0-alpha', applicationLegalese: 'Geliştirme önizlemesi.')),
           ])),
           const SizedBox(height: 22),
           OutlinedButton.icon(onPressed: busy ? null : logout, icon: const Icon(Icons.logout), label: const Text('Çıkış yap')),
           if (busy) const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
         ]),
-      ]),
+      ])),
+      ])),
       bottomNavigationBar: SocialTemplateNavigation(index: tab, onTap: (i) => setState(() => tab = i)),
     );
   }
@@ -120,7 +121,7 @@ class _Discover extends StatelessWidget {
       const SizedBox(height: 5),
       const Text('Bugün ne yapmak istersin?', style: TextStyle(color: Colors.black54)),
       const SizedBox(height: 24),
-      Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(color: const Color(0xfff2edff), borderRadius: BorderRadius.circular(24)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(color: const Color(0xffffecd0), borderRadius: BorderRadius.circular(24)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Icon(Icons.graphic_eq_rounded, size: 38, color: colors.primary),
         const SizedBox(height: 12),
         const Text('Sesinle bağlan.', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),

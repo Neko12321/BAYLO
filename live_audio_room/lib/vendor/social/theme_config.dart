@@ -5,9 +5,9 @@ class ThemeConfig {
   //Colors for theme
   static Color lightPrimary = Colors.white;
   static Color darkPrimary = Color(0xff1f1f1f);
-  static Color lightAccent = Colors.blue;
+  static Color lightAccent = const Color(0xffe87900);
   static Color darkAccent = Colors.lightBlue;
-  static Color lightBG = Colors.white;
+  static Color lightBG = const Color(0xfff8f7fc);
   static Color darkBG = Color(0xff121212);
   static Color badgeColor = Colors.red;
 

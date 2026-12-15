@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'baylo_auth.dart';
 import 'account_page.dart';
 import 'home_page.dart';
+import 'vendor/social/navigation.dart';
+import 'vendor/games/snake_game.dart';
 
 class BayloRoot extends StatefulWidget {
   const BayloRoot({Key? key}) : super(key: key);
@@ -100,13 +102,7 @@ class _BayloShellState extends State<BayloShell> {
           if (busy) const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
         ]),
       ]),
-      bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (i) => setState(() => tab = i), destinations: const [
-        NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore), label: 'Keşfet'),
-        NavigationDestination(icon: Icon(Icons.headphones_outlined), selectedIcon: Icon(Icons.headphones), label: 'Odalar'),
-        NavigationDestination(icon: Icon(Icons.sports_esports_outlined), selectedIcon: Icon(Icons.sports_esports), label: 'Oyunlar'),
-        NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: 'Mesajlar'),
-        NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profil'),
-      ]),
+      bottomNavigationBar: SocialTemplateNavigation(index: tab, onTap: (i) => setState(() => tab = i)),
     );
   }
 }
@@ -140,7 +136,7 @@ class _Discover extends StatelessWidget {
       const SizedBox(height: 12),
       _panel(context, Column(children: [
         ListTile(leading: CircleAvatar(backgroundColor: colors.primaryContainer, child: Icon(Icons.sports_esports_outlined, color: colors.primary)),
-          title: const Text('Mini oyunlar'), subtitle: const Text('Yerel XOX oyunu'), trailing: const Icon(Icons.chevron_right), onTap: onGames),
+          title: const Text('Mini oyunlar'), subtitle: const Text('Snake ve XOX'), trailing: const Icon(Icons.chevron_right), onTap: onGames),
         const Divider(height: 1),
         ListTile(leading: CircleAvatar(backgroundColor: colors.primaryContainer, child: Icon(Icons.mic_none, color: colors.primary)),
           title: const Text('Sesli odalar'), subtitle: const Text('Oda tasarımı ve katılma akışı'), trailing: const Icon(Icons.chevron_right), onTap: onRooms),
@@ -159,6 +155,10 @@ class _Games extends StatelessWidget {
     _panel(context, ListTile(leading: const Icon(Icons.grid_3x3, size: 36), title: const Text('XOX'),
       subtitle: const Text('İki kişi • Aynı cihazda'), trailing: const Icon(Icons.play_circle_outline),
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _TicTacToe())))),
+    const SizedBox(height: 12),
+    _panel(context, ListTile(leading: const Icon(Icons.gesture, size: 36), title: const Text('Snake'),
+      subtitle: const Text('Tek oyuncu • Ratul Hasan açık kaynak oyunu'), trailing: const Icon(Icons.play_circle_outline),
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SnakeGame())))),
     const SizedBox(height: 20),
     const Text('Çok oyunculu çevrimiçi oyunlar henüz etkin değil.'),
   ]);

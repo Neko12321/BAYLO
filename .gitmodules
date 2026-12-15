@@ -1,0 +1,3 @@
+[submodule "playaural"]
+	path = playaural
+	url = https://github.com/Daoductrung/PlayAural.git

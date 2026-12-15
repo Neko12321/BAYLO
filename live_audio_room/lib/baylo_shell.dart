@@ -3,7 +3,6 @@ import 'baylo_auth.dart';
 import 'account_page.dart';
 import 'home_page.dart';
 import 'vendor/social/navigation.dart';
-import 'vendor/games/snake_game.dart';
 
 class BayloRoot extends StatefulWidget {
   const BayloRoot({Key? key}) : super(key: key);
@@ -136,7 +135,7 @@ class _Discover extends StatelessWidget {
       const SizedBox(height: 12),
       _panel(context, Column(children: [
         ListTile(leading: CircleAvatar(backgroundColor: colors.primaryContainer, child: Icon(Icons.sports_esports_outlined, color: colors.primary)),
-          title: const Text('Mini oyunlar'), subtitle: const Text('Snake ve XOX'), trailing: const Icon(Icons.chevron_right), onTap: onGames),
+          title: const Text('Mini oyunlar'), subtitle: const Text('Ludo, Okey ve grup oyunları'), trailing: const Icon(Icons.chevron_right), onTap: onGames),
         const Divider(height: 1),
         ListTile(leading: CircleAvatar(backgroundColor: colors.primaryContainer, child: Icon(Icons.mic_none, color: colors.primary)),
           title: const Text('Sesli odalar'), subtitle: const Text('Oda tasarımı ve katılma akışı'), trailing: const Icon(Icons.chevron_right), onTap: onRooms),
@@ -149,53 +148,28 @@ class _Discover extends StatelessWidget {
 class _Games extends StatelessWidget {
   const _Games();
   @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(20), children: [
-    const Text('Birlikte oyna', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-    const SizedBox(height: 12),
-    _panel(context, ListTile(leading: const Icon(Icons.grid_3x3, size: 36), title: const Text('XOX'),
-      subtitle: const Text('İki kişi • Aynı cihazda'), trailing: const Icon(Icons.play_circle_outline),
-      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _TicTacToe())))),
-    const SizedBox(height: 12),
-    _panel(context, ListTile(leading: const Icon(Icons.gesture, size: 36), title: const Text('Snake'),
-      subtitle: const Text('Tek oyuncu • Ratul Hasan açık kaynak oyunu'), trailing: const Icon(Icons.play_circle_outline),
-      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SnakeGame())))),
-    const SizedBox(height: 20),
-    const Text('Çok oyunculu çevrimiçi oyunlar henüz etkin değil.'),
-  ]);
-}
-class _TicTacToe extends StatefulWidget {
-  const _TicTacToe();
-  @override
-  State<_TicTacToe> createState() => _TicTacToeState();
-}
-class _TicTacToeState extends State<_TicTacToe> {
-  List<String> board = List.filled(9, '');
-  String next = 'X';
-  String? winner;
-  static const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-  void move(int i) {
-    if (winner != null || board[i].isNotEmpty) return;
-    setState(() {
-      board[i] = next;
-      if (lines.any((l) => l.every((j) => board[j] == next))) winner = next;
-      else if (board.every((v) => v.isNotEmpty)) winner = 'draw';
-      else next = next == 'X' ? 'O' : 'X';
-    });
+  Widget build(BuildContext context) {
+    const games = <List<String>>[
+      ['Ludo', '2v2 / 4 oyuncu'],
+      ['101 Okey', '4 oyuncu / eşli hedefleniyor'],
+      ['Klasik Okey', '2v2 / 4 oyuncu'],
+      ['Çiz ve Tahmin Et', 'Grup oyunu'],
+      ['Pişti', '2v2'],
+      ['Kurt Adam', 'Grup oyunu'],
+    ];
+    return ListView(padding: const EdgeInsets.all(20), children: [
+      Text('Birlikte oyna', style: Theme.of(context).textTheme.headlineSmall),
+      const SizedBox(height: 8),
+      const Text('Geliştirme önizlemesi: çevrimiçi oyun sunucuları henüz bağlı değil.'),
+      const SizedBox(height: 16),
+      for (final g in games) ListTile(
+        leading: const Icon(Icons.groups_outlined),
+        title: Text(g[0]),
+        subtitle: Text(g[1]),
+        trailing: const Icon(Icons.lock_outline),
+      ),
+    ]);
   }
-  @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('XOX')), body: Center(child: ConstrainedBox(
-    constraints: const BoxConstraints(maxWidth: 400), child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(24), children: [
-      Text(winner == 'draw' ? 'Berabere!' : winner != null ? '$winner kazandı!' : 'Sıra: $next',
-        textAlign: TextAlign.center, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 20),
-      GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: 9,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, crossAxisSpacing: 10, mainAxisSpacing: 10),
-        itemBuilder: (context, i) => OutlinedButton(onPressed: winner == null && board[i].isEmpty ? () => move(i) : null,
-          style: OutlinedButton.styleFrom(padding: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))),
-          child: Text(board[i], style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800)))),
-      const SizedBox(height: 20),
-      FilledButton(onPressed: () => setState(() { board = List.filled(9, ''); next = 'X'; winner = null; }), child: const Text('Yeni oyun')),
-    ]))));
 }
 class _EmptyMessages extends StatelessWidget {
   const _EmptyMessages();

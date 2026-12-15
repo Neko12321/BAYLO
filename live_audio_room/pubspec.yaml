@@ -3,7 +3,7 @@ description: BAYLO social and gaming preview.
 
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-version: 0.2.2+4
+version: 0.3.0+5
 
 environment:
   sdk: ">=3.4.0 <4.0.0"

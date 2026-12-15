@@ -32,7 +32,7 @@ class BayloShell extends StatefulWidget {
 class _BayloShellState extends State<BayloShell> {
   int tab = 0;
   bool busy = false;
-  static const labels = ['Keşfet', 'Odalar', 'Oyunlar', 'Mesajlar', 'Profil'];
+  static const labels = ['Keşfet', 'Odalar', 'Mesajlar', 'Profil'];
   void toast(String text) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text))); }
 
   Future<void> editName() async {
@@ -75,9 +75,8 @@ class _BayloShellState extends State<BayloShell> {
       appBar: AppBar(title: tab == 0 ? Text('BAYLO', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2, color: colors.primary)) : Text(labels[tab], style: const TextStyle(fontWeight: FontWeight.w700)),
         actions: [IconButton(tooltip: 'Bildirimler', icon: const Icon(Icons.notifications_none_rounded), onPressed: () => showDialog<void>(context: context, builder: (context) => AlertDialog(title: const Text('Bildirimler'), content: const Text('Henüz bildirim yok. Canlı bildirimler bu sürümde etkin değil.'), actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Kapat'))])))]),
       body: IndexedStack(index: tab, children: [
-        _Discover(name: a.name, demo: a.isDemo, onRooms: () => setState(() => tab = 1), onGames: () => setState(() => tab = 2)),
+        _Discover(name: a.name, demo: a.isDemo, onRooms: () => setState(() => tab = 1)),
         const HomePage(),
-        const _Games(),
         const _EmptyMessages(),
         ListView(padding: const EdgeInsets.all(20), children: [
           Center(child: CircleAvatar(radius: 43, backgroundColor: colors.primaryContainer,
@@ -90,11 +89,11 @@ class _BayloShellState extends State<BayloShell> {
             ListTile(leading: const Icon(Icons.edit_outlined), title: const Text('Profili düzenle'), trailing: const Icon(Icons.chevron_right), onTap: busy ? null : editName),
             const Divider(height: 1),
             ListTile(leading: const Icon(Icons.shield_outlined), title: const Text('Güvenlik ve gizlilik'), trailing: const Icon(Icons.chevron_right),
-              onTap: () => showDialog<void>(context: context, builder: (c) => AlertDialog(title: const Text('Güvenlik ve gizlilik'), content: const Text('Şifreni ve kişisel bilgilerini paylaşma. Bu önizlemede özel mesajlaşma ve canlı kullanıcı keşfi kapalıdır. Oturum bilgileri cihazda kalıcı olarak saklanmaz.'), actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Kapat'))]))),
+              onTap: () => showDialog<void>(context: context, builder: (c) => AlertDialog(title: const Text('Güvenlik ve gizlilik'), content: const Text('Şifreni ve kişisel bilgilerini paylaşma. Bu önizlemede özel mesajlaşma ve herkese açık kullanıcı keşfi kapalıdır. Sesli oda testi yalnızca güvendiğin davetlilerle yapılmalıdır. Oturum bilgileri cihazda kalıcı olarak saklanmaz.'), actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Kapat'))]))),
             const Divider(height: 1),
             ListTile(leading: const Icon(Icons.flag_outlined), title: const Text('Sorun bildir'), subtitle: Text(a.isDemo ? 'Demo: gönderim kapalı' : 'Test bildirim formu'), trailing: const Icon(Icons.chevron_right), onTap: busy ? null : report),
             const Divider(height: 1),
-            ListTile(leading: const Icon(Icons.info_outline), title: const Text('BAYLO hakkında'), subtitle: const Text('Alpha 0.2 • Önizleme'), onTap: () => showAboutDialog(context: context, applicationName: 'BAYLO', applicationVersion: '0.2.0-alpha', applicationLegalese: 'Geliştirme önizlemesi.')),
+            ListTile(leading: const Icon(Icons.info_outline), title: const Text('BAYLO hakkında'), subtitle: const Text('Voice Alpha 0.3'), onTap: () => showAboutDialog(context: context, applicationName: 'BAYLO', applicationVersion: '0.3.0-alpha', applicationLegalese: 'Geliştirme önizlemesi.')),
           ])),
           const SizedBox(height: 22),
           OutlinedButton.icon(onPressed: busy ? null : logout, icon: const Icon(Icons.logout), label: const Text('Çıkış yap')),
@@ -111,8 +110,8 @@ Widget _panel(BuildContext context, Widget child) => Container(
 class _Discover extends StatelessWidget {
   final String name;
   final bool demo;
-  final VoidCallback onRooms, onGames;
-  const _Discover({required this.name, required this.demo, required this.onRooms, required this.onGames});
+  final VoidCallback onRooms;
+  const _Discover({required this.name, required this.demo, required this.onRooms});
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -134,40 +133,11 @@ class _Discover extends StatelessWidget {
       const Text('BAYLO’da neler var?', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
       const SizedBox(height: 12),
       _panel(context, Column(children: [
-        ListTile(leading: CircleAvatar(backgroundColor: colors.primaryContainer, child: Icon(Icons.sports_esports_outlined, color: colors.primary)),
-          title: const Text('Mini oyunlar'), subtitle: const Text('Ludo, Okey ve grup oyunları'), trailing: const Icon(Icons.chevron_right), onTap: onGames),
-        const Divider(height: 1),
         ListTile(leading: CircleAvatar(backgroundColor: colors.primaryContainer, child: Icon(Icons.mic_none, color: colors.primary)),
-          title: const Text('Sesli odalar'), subtitle: const Text('Oda tasarımı ve katılma akışı'), trailing: const Icon(Icons.chevron_right), onTap: onRooms),
+          title: const Text('Sesli odalar'), subtitle: const Text('ZEGO hazır sesli oda kiti'), trailing: const Icon(Icons.chevron_right), onTap: onRooms),
       ])),
       const SizedBox(height: 20),
-      Text(demo ? 'Demo modu • Gerçek kullanıcılar, mesajlar ve ses bağlantısı yok.' : 'Test sürümü • Canlı sosyal özellikler henüz açılmadı.', style: const TextStyle(color: Colors.black54)),
-    ]);
-  }
-}
-class _Games extends StatelessWidget {
-  const _Games();
-  @override
-  Widget build(BuildContext context) {
-    const games = <List<String>>[
-      ['Ludo', '2v2 / 4 oyuncu'],
-      ['101 Okey', '4 oyuncu / eşli hedefleniyor'],
-      ['Klasik Okey', '2v2 / 4 oyuncu'],
-      ['Çiz ve Tahmin Et', 'Grup oyunu'],
-      ['Pişti', '2v2'],
-      ['Kurt Adam', 'Grup oyunu'],
-    ];
-    return ListView(padding: const EdgeInsets.all(20), children: [
-      Text('Birlikte oyna', style: Theme.of(context).textTheme.headlineSmall),
-      const SizedBox(height: 8),
-      const Text('Geliştirme önizlemesi: çevrimiçi oyun sunucuları henüz bağlı değil.'),
-      const SizedBox(height: 16),
-      for (final g in games) ListTile(
-        leading: const Icon(Icons.groups_outlined),
-        title: Text(g[0]),
-        subtitle: Text(g[1]),
-        trailing: const Icon(Icons.lock_outline),
-      ),
+      Text(demo ? 'Test modu • Yalnızca kendi ZEGOCLOUD projenle davetli oda testi.' : 'Test sürümü • Herkese açık odalar henüz açılmadı.', style: const TextStyle(color: Colors.black54)),
     ]);
   }
 }

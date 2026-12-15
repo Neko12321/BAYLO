@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'live_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({Key? key}) : super(key: key);
@@ -7,63 +8,54 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 class _HomePageState extends State<HomePage> {
-  final room = TextEditingController(text: '1001');
+  static const configuredAppId = int.fromEnvironment('ZEGO_APP_ID');
+  final appId = TextEditingController(text: configuredAppId > 0 ? configuredAppId.toString() : '');
+  final userId = TextEditingController(text: 'baylo_' + List.generate(12, (_) => Random.secure().nextInt(10)).join());
+  final name = TextEditingController(text: 'BAYLO');
+  final room = TextEditingController(text: List.generate(16, (_) => Random.secure().nextInt(10)).join());
+  final token = TextEditingController();
+  final formKey = GlobalKey<FormState>();
+  bool busy = false;
   @override
-  void dispose() { room.dispose(); super.dispose(); }
-  void enter(bool host) {
-    final id = room.text.trim();
-    if (!RegExp(r'^[a-zA-Z0-9_]{1,64}$').hasMatch(id)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Geçerli bir oda kodu gir.')));
-      return;
-    }
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => _RoomPreview(roomID: id, host: host)));
+  void dispose() {
+    appId.dispose(); userId.dispose(); name.dispose(); room.dispose(); token.dispose();
+    super.dispose();
+  }
+  String? idValidator(String? value) => RegExp(r'^[a-zA-Z0-9_]{1,64}$').hasMatch(value?.trim() ?? '') ? null : 'Yalnızca harf, rakam ve alt çizgi.';
+  Future<void> enter(bool host) async {
+    if (busy || !(formKey.currentState?.validate() ?? false)) return;
+    final enteredToken = token.text.trim();
+    final enteredId = int.parse(appId.text.trim());
+    setState(() => busy = true);
+    token.clear();
+    try {
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => LivePage(
+        roomID: room.text.trim(), isHost: host, appID: enteredId, token: enteredToken,
+        userID: userId.text.trim(), userName: name.text.trim())));
+    } finally { if (mounted) setState(() => busy = false); }
   }
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(child: ListView(padding: const EdgeInsets.all(20), children: [
-      Row(children: [
-        Text('BAYLO', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900, letterSpacing: 2)),
-        const Spacer(), const Chip(label: Text('ALPHA 02'))
-      ]),
-      const SizedBox(height: 20),
-      Container(padding: const EdgeInsets.all(24), decoration: BoxDecoration(borderRadius: BorderRadius.circular(26), color: const Color(0xfff2edff)),
-        child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(Icons.graphic_eq_rounded, size: 36, color: Color(0xff7650e9)),
-          SizedBox(height: 16),
-          Text('Sesinle bağlan.', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Color(0xff201832))),
-          SizedBox(height: 6), Text('Sohbet et, arkadaşlarınla buluş, kendi odanı oluştur.', style: TextStyle(color: Colors.black54)),
-        ])),
-      const SizedBox(height: 24),
-      Text('Sesli odalar', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
-      const SizedBox(height: 6),
-      const Text('Yerel önizleme • Canlı ses henüz yapılandırılmadı.'),
-      const SizedBox(height: 18),
-      TextField(controller: room, decoration: InputDecoration(labelText: 'Oda kodu', prefixIcon: const Icon(Icons.tag), suffixIcon: IconButton(tooltip: 'Yeni kod', onPressed: () => room.text = (1000 + Random().nextInt(900000)).toString(), icon: const Icon(Icons.refresh)), border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)))),
+  Widget build(BuildContext context) => Form(key: formKey, child: ListView(
+    padding: const EdgeInsets.all(20), children: [
+      Text('Sesli odalar', style: Theme.of(context).textTheme.headlineSmall),
+      const SizedBox(height: 8),
+      const Text('Davetli geliştirici testi. ZEGOCLOUD konsolundaki kendi projen için bu kullanıcı ID’sine geçici token oluştur. AppSign veya ServerSecret girme.'),
+      const SizedBox(height: 16),
+      TextFormField(controller: appId, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'ZEGO AppID'), validator: (v) {
+        final id = int.tryParse(v?.trim() ?? '');
+        return id != null && id > 0 && id <= 4294967295 ? null : 'Geçerli AppID gir.';
+      }),
       const SizedBox(height: 12),
-      FilledButton.icon(onPressed: () => enter(true), icon: const Icon(Icons.add), label: const Text('Oda oluştur')),
-      OutlinedButton.icon(onPressed: () => enter(false), icon: const Icon(Icons.headphones), label: const Text('Odaya katıl')),
-    ])),
-  );
-}
-
-class _RoomPreview extends StatelessWidget {
-  final String roomID;
-  final bool host;
-  const _RoomPreview({required this.roomID, required this.host});
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text('BAYLO • $roomID')),
-    body: SafeArea(child: ListView(padding: const EdgeInsets.all(20), children: [
-      const Card(child: Padding(padding: EdgeInsets.all(12), child: Text('Tasarım önizlemesi. Mikrofon, mesaj ve gerçek kullanıcı bağlantısı aktif değil.'))),
-      const SizedBox(height: 24),
-      GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: 8,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 12, crossAxisSpacing: 8, childAspectRatio: .85),
-        itemBuilder: (context, i) => Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          CircleAvatar(radius: 24, child: Icon(i == 0 && host ? Icons.person : Icons.mic_none)),
-          const SizedBox(height: 6), Text(i == 0 && host ? 'Sen' : '${i+1}. koltuk', style: const TextStyle(fontSize: 11), overflow: TextOverflow.ellipsis),
-        ])),
-      const SizedBox(height: 24),
-      OutlinedButton.icon(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.logout), label: const Text('Odadan çık'))
-    ])),
-  );
+      TextFormField(controller: userId, decoration: const InputDecoration(labelText: 'Token kullanıcı ID’si'), validator: idValidator),
+      const SizedBox(height: 12),
+      TextFormField(controller: name, maxLength: 32, decoration: const InputDecoration(labelText: 'Görünen ad'), validator: (v) => (v?.trim().isNotEmpty ?? false) ? null : 'Adını gir.'),
+      TextFormField(controller: room, decoration: InputDecoration(labelText: 'Davetli oda kodu', suffixIcon: IconButton(icon: const Icon(Icons.refresh), onPressed: () => room.text = List.generate(16, (_) => Random.secure().nextInt(10)).join())), validator: idValidator),
+      const SizedBox(height: 12),
+      TextFormField(controller: token, obscureText: true, autocorrect: false, enableSuggestions: false, decoration: const InputDecoration(labelText: 'Geçici ZEGO token'), validator: (v) => (v?.trim().length ?? 0) > 20 ? null : 'Geçerli geçici token gerekli.'),
+      const SizedBox(height: 12),
+      FilledButton.icon(onPressed: busy ? null : () => enter(true), icon: const Icon(Icons.add), label: const Text('Test odası oluştur')),
+      OutlinedButton.icon(onPressed: busy ? null : () => enter(false), icon: const Icon(Icons.headphones), label: const Text('Test odasına katıl')),
+      const SizedBox(height: 12),
+      const Text('Mikrofon kapalı başlar. Oda kodunu ve tokenını herkese açık paylaşma. Token cihazda kalıcı saklanmaz. Bu test, güvenli sunucu tarafı oda yetkilendirmesinin yerine geçmez.'),
+    ]));
 }

@@ -28,3 +28,6 @@
 
 ## Alpha 0.2.1
 Hesap işlemleri ve rapor gönderimi artık resmî `supabase_flutter` SDK'sı üzerinden çalışır. Flutter 3.29/Dart 3.7 ile uyumlu sürüm hedeflenmiştir. Oturum kalıcılığı özellikle devre dışı tutulmuştur; gerçek Supabase projesiyle doğrulama ve cihaz testi gereklidir.
+
+## Voice Alpha 0.3 — ZEGOCLOUD
+Oyunlar kullanıcı menüsünden kaldırıldı. PlayAural dalı arşiv olarak korunur. Sesli oda testinde resmî ZEGOCLOUD UIKit doğrudan kullanılır. AppID ve kullanıcı ID’si için kendi projenin [ZEGO Token Assistant](https://www.zegocloud.com/docs/uikit/live-audio-room-kit-flutter/advanced-features/use-tokens-for-authentication) aracından kısa süreli token üret; her test cihazı için ayrı kullanıcı ID ve token kullan, aynı oda kodunu gir. AppSign veya ServerSecret uygulamaya girilmez. Bu yalnızca geliştirici testi içindir; herkese açık yayın için sunucuda kullanıcı ve oda yetkilendirmesi, token yenileme, engelleme ve raporlama zorunludur. Mikrofon kapalı başlar. Hazır oda ekranı SDK varsayılan tasarımını kullanır; beyaz uygulama kabuğu korunur.

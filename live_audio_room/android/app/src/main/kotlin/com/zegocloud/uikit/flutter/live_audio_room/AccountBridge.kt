@@ -10,7 +10,6 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
-import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseException
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseTooManyRequestsException
@@ -32,9 +31,9 @@ class AccountBridge(private val activity: Activity, messenger: BinaryMessenger) 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val channel = MethodChannel(messenger, "com.baylo.social/account")
     private val local = activity.getSharedPreferences("baylo_device_profiles_v1", 0)
-    private val auth = if (FirebaseApp.getApps(activity).isEmpty()) null else FirebaseAuth.getInstance()
-    private val webId: String? = activity.resources.getIdentifier("default_web_client_id","string",activity.packageName)
-        .takeIf { it != 0 }?.let { activity.getString(it) }
+    private val connection = FirebasePreview.connect(activity)
+    private val auth = connection.app?.let { FirebaseAuth.getInstance(it) }
+    private val webId = connection.webId
     private var challenge: String? = null
     private var requestedAt = -60000L
     private var generation = 0
@@ -55,6 +54,7 @@ class AccountBridge(private val activity: Activity, messenger: BinaryMessenger) 
             is FirebaseNetworkException -> "Bağlantını kontrol edip tekrar dene."
             is FirebaseAuthUserCollisionException -> "Bu e-posta kayıtlı. Giriş yapmayı dene."
             is FirebaseTooManyRequestsException -> "Çok fazla deneme oldu. Bir süre sonra tekrar dene."
+            is androidx.credentials.exceptions.NoCredentialException -> "Önce bu telefona bir Google hesabı ekle."
             is GetCredentialCancellationException -> "Google ile giriş iptal edildi."
             is FirebaseAuthWeakPasswordException -> "Daha güçlü bir şifre seç."
             is FirebaseAuthInvalidCredentialsException -> "Bilgiler veya doğrulama kodu geçersiz."
@@ -76,7 +76,7 @@ class AccountBridge(private val activity: Activity, messenger: BinaryMessenger) 
         val name = call.argument<String>("name")?.trim()?.take(32).orEmpty()
         val client = auth
         if (call.method == "status") {
-            result.success(mapOf("cloud" to (client!=null), "google" to (client!=null && !webId.isNullOrBlank()),
+            result.success(mapOf("invalid" to connection.invalid, "cloud" to (client!=null), "google" to (client!=null && !webId.isNullOrBlank()),
                 "phone" to (client!=null && BuildConfig.ALLOW_SMS)))
             return
         }
@@ -89,6 +89,10 @@ class AccountBridge(private val activity: Activity, messenger: BinaryMessenger) 
                 if (client!=null) runCatching { manager.clearCredentialState(ClearCredentialStateRequest()) }
                 result.success(null)
             }
+            return
+        }
+        if (connection.invalid) {
+            result.error("config","Hesap bağlantısı bozuk. Güncel BAYLO sürümünü yükle.",null)
             return
         }
         if (client == null) {

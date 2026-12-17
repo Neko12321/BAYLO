@@ -138,6 +138,72 @@ void main() {
     }
   });
 
+  testWidgets('Cloud login requires a provider response and keeps canceled attempts out',(t)async{
+    SharedPreferences.setMockInitialValues({});
+    final platform=TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    var calls=0;
+    platform.setMockMethodCallHandler(BayloAuth.channel,(call)async{
+      if(call.method=='status')return {'cloud':true,'google':true,'phone':false};
+      expect(call.method,'google');
+      calls++;
+      if(calls==1)throw PlatformException(code:'cancelled',message:'Google ile giriş iptal edildi.');
+      return {'id':'firebase_mock','name':'Oyuncu','email':'test@example.invalid'};
+    });
+    addTearDown(()=>platform.setMockMethodCallHandler(BayloAuth.channel,null));
+    t.view.devicePixelRatio=1;
+    t.view.physicalSize=const Size(390,860);
+    addTearDown(t.view.reset);
+    final key=GlobalKey();
+    await t.pumpWidget(RepaintBoundary(key:key,child:MyApp(storage:await SharedPreferences.getInstance())));
+    await t.pumpAndSettle();
+    expect(find.text('Şifremi unuttum'),findsOneWidget);
+    expect(find.textContaining('yalnız bu cihazda'),findsNothing);
+    await snapshot(t,key,'BAYLO-hesap');
+    await t.tap(find.text('Google ile devam et'));
+    await t.pumpAndSettle();
+    expect(find.text('Oyunlar'),findsNothing);
+    expect(find.text('Google ile giriş iptal edildi.'),findsOneWidget);
+    await t.ensureVisible(find.text('Google ile devam et'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Google ile devam et'));
+    await t.pumpAndSettle();
+    expect(find.text('Oyunlar'),findsOneWidget);
+    expect(calls,2);
+  });
+
+  testWidgets('Cloud email registration needs confirmation before entering the lobby',(t)async{
+    SharedPreferences.setMockInitialValues({});
+    final platform=TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final calls=<String>[];
+    platform.setMockMethodCallHandler(BayloAuth.channel,(call)async{
+      calls.add(call.method);
+      if(call.method=='status')return {'cloud':true,'google':true,'phone':false};
+      if(call.method=='register')return null;
+      if(call.method=='login')return {'id':'firebase_mail_mock','name':'Oyuncu','email':'test@example.invalid'};
+      throw PlatformException(code:'unexpected');
+    });
+    addTearDown(()=>platform.setMockMethodCallHandler(BayloAuth.channel,null));
+    t.view.devicePixelRatio=1;
+    t.view.physicalSize=const Size(390,860);
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MyApp(storage:await SharedPreferences.getInstance()));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('registerTab')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const ValueKey('email')),'test@example.invalid');
+    await t.enterText(find.byKey(const ValueKey('name')),'Oyuncu');
+    await t.enterText(find.byKey(const ValueKey('password')),'example-password');
+    await t.tap(find.byKey(const ValueKey('submit')));
+    await t.pumpAndSettle();
+    expect(find.text('Oyunlar'),findsNothing);
+    expect(find.textContaining('hesabını doğrulayıp'),findsOneWidget);
+    await t.enterText(find.byKey(const ValueKey('password')),'example-password');
+    await t.tap(find.byKey(const ValueKey('submit')));
+    await t.pumpAndSettle();
+    expect(find.text('Oyunlar'),findsOneWidget);
+    expect(calls,['status','register','login']);
+  });
+
   testWidgets('Only a valid SMS challenge can unlock the account',(t) async {
     SharedPreferences.setMockInitialValues({});
     final platform=TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;

@@ -28,7 +28,8 @@ class _AccountPageState extends State<AccountPage> {
   Timer? cooldown;
   BayloAccount? recovered;
   bool get cloud=>features['cloud']==true;
-  bool get hosted=>!cloud && BayloAuth.configured;
+  bool get invalid=>features['invalid']==true;
+  bool get hosted=>!invalid && !cloud && BayloAuth.configured;
   bool get phone=>step==StepKind.number||step==StepKind.code;
   bool get start=>step==StepKind.email;
   bool get pin=>step==StepKind.code||step==StepKind.confirm||step==StepKind.recoveryCode;
@@ -71,6 +72,7 @@ class _AccountPageState extends State<AccountPage> {
     try {
       final flags=await methods;
       if(!mounted)return;
+      if(flags['invalid']==true)throw const BayloAuthException('Hesap bağlantısı bozuk. Güncel BAYLO sürümünü yükle.');
       final mail=email.text.trim().toLowerCase();
       final username=name.text.trim();
       final pass=password.text;
@@ -87,7 +89,7 @@ class _AccountPageState extends State<AccountPage> {
         }else{
           user=await widget.auth.platform('verify',{'code':code.text});
         }
-      }else if (hosted) {
+      }else if (flags['cloud']!=true && BayloAuth.configured) {
         switch(step) {
           case StepKind.email:
             user=register?await widget.auth.register(mail,pass,username):await widget.auth.login(mail,pass);
@@ -170,7 +172,9 @@ class _AccountPageState extends State<AccountPage> {
                 else Text(phone?'Telefonla devam et':step==StepKind.recover?'Şifremi unuttum':
                   step==StepKind.newPassword?'Yeni şifre':'E-postanı doğrula',style:heavy(24)),
                 const SizedBox(height:16),
-                if(start&&!cloud&&!hosted) const Padding(padding:EdgeInsets.only(bottom:12),child:
+                if(start&&invalid) const Padding(padding:EdgeInsets.only(bottom:12),child:
+                  Text('Hesap bağlantısı bozuk. Güncel BAYLO sürümünü yükle.',style:TextStyle(fontSize:13,color:brown))),
+                if(start&&!cloud&&!hosted&&!invalid&&features.isNotEmpty) const Padding(padding:EdgeInsets.only(bottom:12),child:
                   Text('E-posta profili yalnız bu cihazda saklanır. BAYLO için ayrı bir şifre kullan.',style:TextStyle(fontSize:13,color:muted))),
                 if(start&&register)...[
                   TextFormField(key:const ValueKey('name'),controller:name,enabled:!busy,maxLength:32,
@@ -221,7 +225,7 @@ class _AccountPageState extends State<AccountPage> {
                 if(message!=null) Padding(padding:const EdgeInsets.only(top:12),child:
                   Text(message!,style:const TextStyle(fontWeight:FontWeight.w600,color:brown))),
                 const SizedBox(height:16),
-                FilledButton(key:const ValueKey('submit'),onPressed:busy||unavailable||step==StepKind.number&&wait>0?null:()=>run(),
+                FilledButton(key:const ValueKey('submit'),onPressed:busy||invalid||unavailable||step==StepKind.number&&wait>0?null:()=>run(),
                   style:FilledButton.styleFrom(minimumSize:const Size(0,50)),
                   child:busy?const SizedBox.square(dimension:20,child:CircularProgressIndicator(strokeWidth:2)):Text(action)),
                 if(start)...[

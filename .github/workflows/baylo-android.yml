@@ -108,3 +108,27 @@ jobs:
           path: live_audio_room/build/screens/*.png
           if-no-files-found: warn
           retention-days: 7
+
+  signing-check:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compile the offline preview signing helper against Android apksig
+        run: |
+          mkdir -p build/preview-tools
+          base=https://dl.google.com/dl/android/maven2/com/android/tools/build/apksig/8.12.1/apksig-8.12.1
+          curl --retry 3 --fail --silent --show-error "$base.jar" -o build/preview-tools/apksig.jar
+          curl --retry 3 --fail --silent --show-error "$base.pom" -o build/preview-tools/apksig.pom
+          cp /usr/share/common-licenses/Apache-2.0 build/preview-tools/LICENSE
+          javac -cp build/preview-tools/apksig.jar -d build live_audio_room/tools/SignPreview.java
+          sha256sum build/preview-tools/apksig.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BAYLO-apksig
+          path: build/preview-tools/
+          retention-days: 1

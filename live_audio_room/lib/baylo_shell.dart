@@ -325,7 +325,7 @@ class _BayloShellState extends State<BayloShell> with WidgetsBindingObserver {
     ListTile(leading:const Icon(Icons.flag_outlined),title:const Text('Sorun bildir'),
       onTap:(){Navigator.pop(c);report();}),
     ListTile(leading:const Icon(Icons.info_outline),title:const Text('BAYLO hakkında'),
-      subtitle:const Text('0.7.1'),onTap:(){Navigator.pop(c);showAboutDialog(context:context,applicationName:'BAYLO',applicationVersion:'0.7.1',applicationIcon:const Avatar(44,0));}),
+      subtitle:const Text('0.7.2'),onTap:(){Navigator.pop(c);showAboutDialog(context:context,applicationName:'BAYLO',applicationVersion:'0.7.2',applicationIcon:const Avatar(44,0));}),
     ListTile(leading:const Icon(Icons.logout),title:const Text('Çıkış yap'),
       onTap:busy?null:(){Navigator.pop(c);logout();}),
   ]);

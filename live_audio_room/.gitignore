@@ -53,3 +53,7 @@ app.*.map.json
 /android/app/src/main/assets/baylo/
 *.keystore
 *.jks
+
+**/baylo-firebase-client.json
+*.p12
+*.pass

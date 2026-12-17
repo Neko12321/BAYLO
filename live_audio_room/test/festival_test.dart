@@ -116,17 +116,15 @@ void main() {
       await t.pumpWidget(RepaintBoundary(key:key,child:MyApp(storage:storage)));
       await t.pumpAndSettle();
       if(width==360)await snapshot(t,key,'BAYLO-oyunlar');
-      if (find.text('Oyunlar').evaluate().isEmpty) {
-        debugPrint('Active texts: ${t.widgetList<Text>(find.byType(Text)).map((v)=>v.data).join(" | ")}');
-        debugPrint('All texts: ${t.widgetList<Text>(find.byType(Text,skipOffstage:false)).map((v)=>v.data).join(" | ")}');
-      }
       expect(find.text('Sohbet Odası'), findsNothing);
       expect(find.text('Oyunlar'),findsOneWidget);
+      expect(t.getTopLeft(find.text('Benim').last).dy,greaterThan(t.view.physicalSize.height-85));
+      expect(find.byKey(const ValueKey(Game.mole)).hitTestable(),findsOneWidget);
       expect(find.text('0'),findsWidgets);
       expect(find.byKey(const ValueKey(Game.mole)),findsOneWidget);
       await t.tap(find.text('Benim').last);
       await t.pumpAndSettle();
-      expect(find.text('Misafir'),findsOneWidget);
+      expect(find.text('Misafir').hitTestable(),findsOneWidget);
       expect(find.text('Lv.0'),findsOneWidget);
       if(width==360)await snapshot(t,key,'BAYLO-profil');
       await t.tap(find.text('Mağaza').last);

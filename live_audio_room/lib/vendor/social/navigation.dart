@@ -19,7 +19,7 @@ class SocialTemplateNavigation extends StatelessWidget {
           ? Icon(i == 1 ? Icons.mail_rounded : Icons.explore_rounded,
               size: 26, color: const Color(0xffff7800))
           : art(active ? 'nav_$name' : name, height: 25,width: 27);
-        return Expanded(child: Center(child: Press(labels[i], () => onTap(i),
+        return Expanded(child: Center(heightFactor: 1, child: Press(labels[i], () => onTap(i),
           AnimatedContainer(duration: const Duration(milliseconds: 190),
             width: 75, height: 56, padding: const EdgeInsets.fromLTRB(5,5,5,5),
             decoration: BoxDecoration(color: active ? cream : Colors.transparent,

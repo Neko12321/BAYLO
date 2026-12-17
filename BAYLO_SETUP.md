@@ -1,4 +1,4 @@
-# BAYLO 0.7.1 · Android
+# BAYLO 0.7.2 · Android
 
 ## İlk giriş
 
@@ -42,6 +42,21 @@ node party/browser.test.cjs
 6. Yeniden derleyin. Kayıt, e-posta doğrulama bağlantısı, giriş, sıfırlama, Google hesap seçimi, iptal ve çıkışı test edin. SHA ve paket bilgileri APK’yı imzalayan gerçek anahtarla aynı olmalıdır. Geçici bir CI anahtarıyla üretilen APK, başka bir anahtarla imzalanan sürümün üstüne yüklenemez.
 
 [Google girişi](https://firebase.google.com/docs/auth/android/google-signin) · [E-posta girişi](https://firebase.google.com/docs/auth/android/password-auth)
+
+## Yerel imzayla önizleme hazırlama
+
+Herkese açık derleme ortamına proje ayarlarını vermek istemiyorsanız 0.7.2 ve sonrasında kendi imzalama ortamınızda Android istemcisini ekleyebilirsiniz. Bu yöntem için CI’da Firebase dosyası kullanılmamış olmalıdır. Standart Gradle kaynakları varsa uygulama bunlara öncelik verir. Her APK’nın içine giren istemci tanımlayıcılarının APK üzerinden okunabileceğini unutmayın. Bu dosyada sunucu anahtarları bulunmamalıdır.
+
+1. Yalnızca test için ayırdığınız PKCS12 dosyasını `preview.p12`, parolayı `preview.pass` adıyla depo dışında, yalnızca size açık bir dizinde tutun. Test anahtarının takma adı `androiddebugkey` olmalıdır. Güncelleme yapabilmek için aynı anahtarı koruyun.
+2. Android uygulamasına bu sertifikanın SHA-1 ve SHA-256 bilgilerini ekleyin. Google giriş sağlayıcısını etkinleştirdikten sonra güncel Android istemci dosyasını indirin.
+3. Android Preview iş akışından `BAYLO-alpha-debug` ile `BAYLO-apksig` arşivlerini çıkarın. Android imza kitaplığı Google Maven paketidir. Aşağıdaki komutu proje kökünden Python 3 ve JDK 17 veya daha yeni bir sürümle çalıştırın. Değişkenler kendi dizinlerinizi göstermelidir.
+
+```sh
+python3 tools/sign_preview.py "$BUILD/app-debug.apk" "$PRIVATE/google-services.json" \
+  "$OUT/BAYLO-0.7.2-11-debug.apk" --jar "$BUILD/apksig.jar" --signing-dir "$PRIVATE"
+```
+
+Araç Android paket adını, sertifika parmak izini ve OAuth istemcisini kontrol eder. Ardından yalnızca gerekli istemci alanlarını imzalı uygulama varlıklarına ekler ve Android v2 ve v3 imzalarını doğrular. Uygulama, dış depolamadan veya URL üzerinden hesap yapılandırması almaz. Google etkinleştirilmeyecekse `--email-only` seçeneğiyle yalnızca Firebase e-posta girişi kullanılabilir. Uygulama bu işlem sırasında kullanıcı kaydı oluşturmaz, SMS göndermez ve herhangi bir sağlayıcı açmaz.
 
 ## Telefon numarasıyla doğrulama
 

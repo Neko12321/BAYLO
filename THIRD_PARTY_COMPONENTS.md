@@ -2,6 +2,7 @@
 
 - Theme and navigation originally adapted from https://github.com/JideGuru/FlutterSocialAppUIKit (WTFPL v2). The current five destinations and state are implemented in Flutter.
 - PeerJS 1.5.5 (MIT), https://github.com/peers/peerjs. The bundle copies the upstream LICENSE into assets/baylo/PeerJS-LICENSE.txt in the APK. The browser test uses peer and playwright-core outside the shipping bundle.
+- Local preview signing uses com.android.tools.build:apksig:8.12.1 (Android Open Source Project, Apache-2.0), fetched from Google Maven and packaged with its license for the signing job. It is not shipped inside BAYLO.
 - Firebase Android Authentication, Credential Manager and Google Identity are resolved from the Google Maven repository. No project credentials are distributed in the default build.
 - Archived Snake source from https://github.com/Onnesok/snake-game-flutter (MIT), Ratul Hasan. It is not one of the six lobby games.
 - See BAYLO_PLAZA.md for the Three.js and Kenney licenses. Other notices are in live_audio_room/assets/licenses/.

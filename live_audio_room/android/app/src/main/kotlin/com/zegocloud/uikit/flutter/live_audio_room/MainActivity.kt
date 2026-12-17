@@ -7,6 +7,19 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var accounts: AccountBridge? = null
+    private var pendingParty: MethodChannel.Result? = null
+
+    @Deprecated("Flutter activity result")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == 7782) {
+            val result = pendingParty
+            pendingParty = null
+            result?.success(data?.getStringArrayListExtra("finished") ?: emptyList<String>())
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
     override fun onDestroy() {
         accounts?.dispose()
         super.onDestroy()
@@ -14,8 +27,23 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        accounts = AccountBridge(this,flutterEngine.dartExecutor.binaryMessenger)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.baylo.social/share")
+        val messenger = flutterEngine.dartExecutor.binaryMessenger
+        accounts = AccountBridge(this, messenger)
+        MethodChannel(messenger, "com.baylo.social/party").setMethodCallHandler { call, result ->
+            if (call.method != "enter") {
+                result.notImplemented()
+            } else if (pendingParty != null) {
+                result.error("busy", "Zaten bir masadasın.", null)
+            } else {
+                val intent = Intent(this, PartyActivity::class.java)
+                for (field in listOf("game","name","code","title","avatar")) {
+                    intent.putExtra(field, call.argument<String>(field)?.take(64))
+                }
+                pendingParty = result
+                startActivityForResult(intent, 7782)
+            }
+        }
+        MethodChannel(messenger, "com.baylo.social/share")
             .setMethodCallHandler { call, result ->
                 val text = call.arguments as? String
                 if (call.method != "invite" || text.isNullOrBlank()) {

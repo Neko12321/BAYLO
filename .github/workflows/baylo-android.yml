@@ -33,6 +33,10 @@ jobs:
           node-version: '22'
       - name: Bundle offline 3D plaza and licensed assets
         run: node plaza/prepare.mjs
+      - name: Bundle voice table
+        run: |
+          node --test party/table.test.cjs
+          node party/prepare.cjs
       - name: Fetch dependencies
         run: flutter pub get
       - name: Analyze for compilation errors
@@ -71,4 +75,27 @@ jobs:
           name: BAYLO-alpha-debug
           path: live_audio_room/build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
+          retention-days: 7
+
+  voice:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: live_audio_room
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test two peers on a local signaling server
+        run: |
+          BAYLO_BROWSER_TEST=1 node party/prepare.cjs
+          node party/browser.test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BAYLO-voice-check
+          path: live_audio_room/build/screens/*.png
+          if-no-files-found: warn
           retention-days: 7

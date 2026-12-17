@@ -6,6 +6,7 @@ import 'account_page.dart';
 import 'baylo_auth.dart';
 import 'baylo_visuals.dart';
 import 'games.dart';
+import 'party_page.dart';
 import 'lobby.dart';
 import 'plaza_page.dart';
 import 'progress.dart';
@@ -48,7 +49,7 @@ class _BayloShellState extends State<BayloShell> with WidgetsBindingObserver {
   Listing listing = Listing.recent;
   bool busy = false;
   String get displayName => widget.account.isDemo ? book.guestName : widget.account.name;
-  final scroll = List.generate(4,(_)=>ScrollController());
+  final scroll = List.generate(5,(_)=>ScrollController());
 
   @override
   void initState(){
@@ -114,14 +115,37 @@ class _BayloShellState extends State<BayloShell> with WidgetsBindingObserver {
 
   void select(int i) {
     FocusManager.instance.primaryFocus?.unfocus();
-    if (i == 1) book.read();
+    if (i == 2) book.read();
     if (tab == i && scroll[i].hasClients) scroll[i].animateTo(0,duration:const Duration(milliseconds:220),curve: Curves.easeOut);
     setState(()=>tab=i);
   }
 
+  bool opening=false;
+  Future<void> enterParty(String? game) async {
+    if(opening)return;
+    opening=true;
+    try {
+      final input=await showDialog<String>(context:context,builder:(_)=>PartyDialog(game:game));
+      if(!mounted||input==null)return;
+      final rounds=await partyChannel.invokeListMethod<String>('enter',<String,String>{
+        'game':game??'draw','code':game==null?input:'','title':game==null?'':input,
+        'name':displayName,'avatar':book.avatar.toString(),
+      });
+      if(!mounted||rounds==null)return;
+      for(final id in rounds){book.onlineResult(id);}
+      if(rounds.isNotEmpty)toast('Sesli oyunlar  ·  +${10*rounds.length} XP');
+    } on Object {
+      toast('Masa açılamadı. Android System WebView sürümünü kontrol et.');
+    } finally {opening=false;}
+  }
+
   void play(Game game) {
     FocusManager.instance.primaryFocus?.unfocus();
-    Navigator.push(context,MaterialPageRoute<void>(builder: (_) => GamePage(game:game,
+    Navigator.push(context,MaterialPageRoute<void>(builder: (ctx) => GamePage(game:game,
+      online:game==Game.pilot?null:(){
+        Navigator.pop(ctx);
+        enterParty(game.name);
+      },
       best:book.best[game] ?? 0, finish:(points)=>book.complete(game,points))));
   }
 
@@ -132,7 +156,7 @@ class _BayloShellState extends State<BayloShell> with WidgetsBindingObserver {
 
   Future<void> invite() async {
     const channel = MethodChannel('com.baylo.social/share');
-    const text = 'BAYLO’da birlikte oynayalım! Aynı telefonda Köstebek Kim, Bingo veya Mikrofon Bende oynayabiliriz.';
+    const text = 'BAYLO’da birlikte oynayalım! Sohbet sekmesinde bir sesli masa açıp kodunu paylaşabilirsin.';
     try {
       await channel.invokeMethod<void>('invite',text);
     } on Object {
@@ -211,6 +235,9 @@ class _BayloShellState extends State<BayloShell> with WidgetsBindingObserver {
   ]);
 
   void table()=>sheet('Masa oyunları',(c)=>[
+    ListTile(leading:const Icon(Icons.record_voice_over_rounded,color:bayloOrange),
+      title:Text('Sesli oyunlar',style:heavy(18)),subtitle:const Text('Masaya katıl veya arkadaşlarını davet et'),
+      onTap:(){Navigator.pop(c);select(1);}),
     for(final g in [Game.cards,Game.bingo,Game.mole])
       Padding(padding:const EdgeInsets.only(bottom:10),child:SectionCard(
         child:ListTile(leading:art(g.name,width:64),title:Text(g.title,style:heavy(17)),
@@ -298,7 +325,7 @@ class _BayloShellState extends State<BayloShell> with WidgetsBindingObserver {
     ListTile(leading:const Icon(Icons.flag_outlined),title:const Text('Sorun bildir'),
       onTap:(){Navigator.pop(c);report();}),
     ListTile(leading:const Icon(Icons.info_outline),title:const Text('BAYLO hakkında'),
-      subtitle:const Text('0.7.0'),onTap:(){Navigator.pop(c);showAboutDialog(context:context,applicationName:'BAYLO',applicationVersion:'0.7.0',applicationIcon:const Avatar(44,0));}),
+      subtitle:const Text('0.7.1'),onTap:(){Navigator.pop(c);showAboutDialog(context:context,applicationName:'BAYLO',applicationVersion:'0.7.1',applicationIcon:const Avatar(44,0));}),
     ListTile(leading:const Icon(Icons.logout),title:const Text('Çıkış yap'),
       onTap:busy?null:(){Navigator.pop(c);logout();}),
   ]);
@@ -329,7 +356,8 @@ class _BayloShellState extends State<BayloShell> with WidgetsBindingObserver {
     final pages = [
       Lobby(book:book,play:play,ranking:ranking,tasks:tasks,table:table,
         filter:listing, onFilter:(value)=>setState(()=>listing=value),
-        friends:()=>info('Çevrimiçi Arkadaşlar','Bu sürümde arkadaş listesi çevrimdışı. Birlikte oynamak için davet paylaşabilirsin.',action:invite,label:'Davet et')),
+        friends:()=>info('Çevrimiçi Arkadaşlar','Arkadaşlarına bir masa kodu göndererek sesli sohbet edebilirsin.',action:()=>select(1),label:'Sohbete git')),
+      PartyPage(create:(g)=>enterParty(g),join:()=>enterParty(null)),
       messages(),
       _Explore(play:play),
       Profile(name:displayName,book:book,edit:editName,copyId:copyId,settings:settings,onAction:action),
@@ -342,7 +370,7 @@ class _BayloShellState extends State<BayloShell> with WidgetsBindingObserver {
         body: SafeArea(top:false,bottom:false,child:Align(alignment: Alignment.topCenter,child:ConstrainedBox(
           constraints:const BoxConstraints(maxWidth:550),child:SingleChildScrollView(
             key:PageStorageKey<int>(tab),controller:scroll[tab],child:Column(children:[
-                Stage(avatar:book.avatar,coins:book.coins,profile:()=>select(3),wallet:wallet,events:events),
+                Stage(avatar:book.avatar,coins:book.coins,profile:()=>select(4),wallet:wallet,events:events),
                 if (widget.storage==null || book.storageFailed) const Padding(padding: EdgeInsets.all(8),
                   child: Text('Kayıt alanı açılamadı. Bu oturumdaki ilerleme geçici.',textAlign:TextAlign.center)),
                 pages[tab],

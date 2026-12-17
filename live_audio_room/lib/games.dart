@@ -14,7 +14,8 @@ class GamePage extends StatefulWidget {
   final Game game;
   final int best;
   final ValueChanged<int> finish;
-  const GamePage({super.key,required this.game,required this.best,required this.finish});
+  final VoidCallback? online;
+  const GamePage({super.key,this.online,required this.game,required this.best,required this.finish});
   @override
   State<GamePage> createState()=>_GamePageState();
 }
@@ -51,7 +52,12 @@ class _GamePageState extends State<GamePage> {
             if(best>0) Padding(padding:const EdgeInsets.only(top:14),child:Text('En iyi skor  ·  $best',style:heavy(15,muted))),
           ]))),
         const SizedBox(height:20),
-        FilledButton(onPressed:()=>setState(()=>playing=true),child:Text(result==null?'Başla':'Tekrar oyna')),
+        if(widget.online!=null)...[
+          FilledButton.icon(onPressed:widget.online,icon:const Icon(Icons.mic_rounded),label:const Text('Sesli masada oyna')),
+          const SizedBox(height:8),
+          OutlinedButton(onPressed:()=>setState(()=>playing=true),child:Text(result==null?'Bu cihazda oyna':'Tekrar oyna')),
+        ]else
+          FilledButton(onPressed:()=>setState(()=>playing=true),child:Text(result==null?'Başla':'Tekrar oyna')),
         if(result!=null) TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Oyunlara dön')),
       ]);
     } else {

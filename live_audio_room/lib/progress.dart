@@ -58,16 +58,17 @@ class ProgressBook extends ChangeNotifier {
   final unlocked = <int>{0};
   bool unread = false;
   String _day = '';
-  int _today = 0;
+  int _today = 0, drawings=0;
+  bool _drewToday=false;
   final _playedToday = <Game>{};
   final _claimed = <int>{};
 
-  int get count => rounds.values.fold(0, (a,b) => a + b);
+  int get count => rounds.values.fold(drawings, (a,b) => a + b);
   int get points => count * 10;
   int get level => points ~/ 100;
   List<(String, bool)> get badges => [
     ('İlk tur', count > 0),
-    ('Kaşif', rounds.length >= 3),
+    ('Kaşif', rounds.length+(drawings>0?1:0) >= 3),
     ('Koleksiyoncu', rounds.length == Game.values.length),
     ('Yıldız oyuncu', count >= 10),
     ('Anı yazarı', moments.isNotEmpty),
@@ -82,6 +83,8 @@ class ProgressBook extends ChangeNotifier {
     coins = data['coins'] as int;
     _day = data['day'] as String;
     _today = data['today'] as int;
+    drawings=data['drawings'] as int? ?? 0;
+    _drewToday=data['drew'] == true;
     unread = data['unread'] == true;
     for (final g in Game.values) {
       if (data['rounds'][g.name] != null) rounds[g] = data['rounds'][g.name] as int;
@@ -100,7 +103,7 @@ class ProgressBook extends ChangeNotifier {
     try {
       final ok = await storage!.setString(_key,jsonEncode({
         'id':localId, 'name':guestName, 'avatar':avatar, 'coins':coins,
-        'day':_day, 'today':_today, 'unread':unread,
+        'day':_day, 'today':_today,'drawings':drawings,'drew':_drewToday, 'unread':unread,
         'rounds':{for (final e in rounds.entries) e.key.name:e.value},
         'best':{for (final e in best.entries) e.key.name:e.value},
         'history':history.map((g) => g.name).toList(),
@@ -130,15 +133,31 @@ class ProgressBook extends ChangeNotifier {
     if (_day == d) return;
     _day = d;
     _today = 0;
+    _drewToday=false;
     _playedToday.clear();
     _claimed.clear();
     _changed();
   }
 
-  int progress(int i) => min(missions[i].target, i == 1 ? _playedToday.length : _today);
+  int progress(int i) => min(missions[i].target, i == 1 ? _playedToday.length + (_drewToday?1:0) : _today);
   bool collected(int i) => _claimed.contains(i);
   bool ready(int i) => !collected(i) && progress(i) == missions[i].target;
   bool get hasReward => List.generate(missions.length,ready).contains(true);
+
+  void onlineResult(String id) {
+    if(id=='draw'){
+      checkDay();
+      drawings++;
+      _today++;
+      _drewToday=true;
+      _announce('Çiz & Bil turu tamamlandı. +10 XP');
+      _changed();
+    }else{
+      for(final g in Game.values){
+        if(g.name==id && g!=Game.pilot)complete(g,0);
+      }
+    }
+  }
 
   void complete(Game game, int score) {
     checkDay();

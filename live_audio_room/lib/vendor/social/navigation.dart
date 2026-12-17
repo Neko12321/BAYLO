@@ -7,16 +7,16 @@ class SocialTemplateNavigation extends StatelessWidget {
   final bool unread;
   final ValueChanged<int> onTap;
   const SocialTemplateNavigation({super.key,required this.index,required this.unread,required this.onTap});
-  static const labels = ['BAYLO','Mesaj','Keşfet','Benim'];
+  static const labels = ['BAYLO','Sohbet','Mesaj','Keşfet','Benim'];
 
   @override
   Widget build(BuildContext context) => SafeArea(top:false,
     child: Padding(padding: const EdgeInsets.fromLTRB(8,6,8,9),
       child: Row(children: List.generate(labels.length,(i) {
         final active = i == index;
-        final name = ['home','mail','discover','me'][i];
-        final icon = active && (i == 1 || i == 2)
-          ? Icon(i == 1 ? Icons.mail_rounded : Icons.explore_rounded,
+        final name = ['home','voice','mail','discover','me'][i];
+        final icon = i==1 ? Icon(active?Icons.forum_rounded:Icons.forum_outlined,size:25,color:active?const Color(0xffff7800):muted) : active && (i == 2 || i == 3)
+          ? Icon(i == 2 ? Icons.mail_rounded : Icons.explore_rounded,
               size: 26, color: const Color(0xffff7800))
           : art(active ? 'nav_$name' : name, height: 25,width: 27);
         return Expanded(child: Center(heightFactor: 1, child: Press(labels[i], () => onTap(i),
@@ -27,7 +27,7 @@ class SocialTemplateNavigation extends StatelessWidget {
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Stack(clipBehavior: Clip.none, children: [
                 icon,
-                if (i==1 && unread) const Positioned(top:-2,right:-2,
+                if (i==2 && unread) const Positioned(top:-2,right:-2,
                     child: CircleAvatar(radius: 4,backgroundColor: Colors.redAccent)),
               ]),
               const SizedBox(height:3),

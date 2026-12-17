@@ -178,6 +178,19 @@ void main() {
       expect(find.byKey(const ValueKey(Game.mole)).hitTestable(),findsOneWidget);
       expect(find.text('0'),findsWidgets);
       expect(find.byKey(const ValueKey(Game.mole)),findsOneWidget);
+      await t.tap(find.text('Sohbet').last);
+      await t.pumpAndSettle();
+      expect(find.text('Sesli Sohbet'),findsOneWidget);
+      expect(find.text('Çiz & Bil'),findsOneWidget);
+      expect(find.text('Tatlı Sohbet Ailesi'),findsNothing);
+      if(width==360)await snapshot(t,key,'BAYLO-sohbet');
+      await t.tap(find.text('Kodla katıl'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const ValueKey('partyField')),'ABC');
+      await t.pumpAndSettle();
+      expect(t.widget<FilledButton>(find.widgetWithText(FilledButton,'Katıl')).onPressed,isNull);
+      await t.tap(find.text('Vazgeç'));
+      await t.pumpAndSettle();
       await t.tap(find.text('Benim').last);
       await t.pumpAndSettle();
       expect(find.text('Gezgin').hitTestable(),findsOneWidget);
@@ -201,7 +214,8 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(const ValueKey(Game.mole)));
       await t.pumpAndSettle();
-      expect(find.text('Başla'),findsOneWidget);
+      expect(find.text('Sesli masada oyna'),findsOneWidget);
+      expect(find.text('Bu cihazda oyna'),findsOneWidget);
       expect(t.takeException(),isNull);
     });
   }

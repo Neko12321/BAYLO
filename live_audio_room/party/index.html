@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="tr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; media-src blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<title>BAYLO</title>
+<link rel="stylesheet" href="room.css">
+<script defer src="peerjs.min.js"></script><script defer src="table.js"></script>
+<script defer src="room.js"></script><script defer src="voice.js"></script>
+</head><body>
+<header><div class="mark"><img src="penguin.webp" alt=""><div><span id="title">BAYLO</span><small id="status">Bağlanıyor…</small></div></div><button id="share" hidden>Davet et</button><button id="exit" class="icon" aria-label="Ayrıl">×</button></header>
+<main id="main">
+<section id="joining" class="panel"><div class="orbit"></div><h2 id="loading">Sesli masa hazırlanıyor</h2><p id="explain">Bağlantı kurulurken mikrofonun kapalı.</p><button id="again" hidden>Tekrar dene</button></section>
+<section id="session" hidden>
+  <div id="invite"><button id="copy"><small>DAVET KODU</small><strong id="code"></strong><span>⧉</span></button></div>
+  <div id="members"></div>
+  <div id="requests"></div>
+  <article class="panel">
+    <div class="hrow"><h2 id="game"></h2><span id="clock"></span></div>
+    <div id="play"></div>
+    <div id="tools"></div>
+  </article>
+  <div id="messages" role="log" aria-live="polite"></div>
+</section>
+</main>
+<footer hidden id="controls">
+ <div class="quick"><button data-emote="👏">👏</button><button data-emote="😂">😂</button><button data-emote="🔥">🔥</button><button data-emote="❤️">❤️</button><button id="sound" aria-label="Sesi aç veya kapat">🔊</button><button id="mic" class="mute">Mikrofonu aç</button></div>
+ <form id="chat"><input id="text" maxlength="120" placeholder="Mesaj yaz" autocomplete="off" aria-label="Mesaj"><button aria-label="Gönder">➤</button></form>
+</footer>
+<section id="dialog" hidden><div class="panel"><h2 id="dialogTitle"></h2><div id="choices"></div></div></section>
+<div id="toast" role="status" hidden></div>
+</body></html>

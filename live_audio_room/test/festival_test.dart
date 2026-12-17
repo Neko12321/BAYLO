@@ -116,6 +116,7 @@ void main() {
       await t.pumpWidget(RepaintBoundary(key:key,child:MyApp(storage:storage)));
       await t.pumpAndSettle();
       if(width==360)await snapshot(t,key,'BAYLO-oyunlar');
+      expect(t.getTopLeft(find.byType(Stage)).dy,0);
       expect(find.text('Sohbet Odası'), findsNothing);
       expect(find.text('Oyunlar'),findsOneWidget);
       expect(t.getTopLeft(find.text('Benim').last).dy,greaterThan(t.view.physicalSize.height-85));
@@ -126,6 +127,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Misafir').hitTestable(),findsOneWidget);
       expect(find.text('Lv.0'),findsOneWidget);
+      expect(t.getTopLeft(find.byType(Stage)).dy,0);
       if(width==360)await snapshot(t,key,'BAYLO-profil');
       await t.tap(find.text('Mağaza').last);
       await t.pumpAndSettle();
@@ -135,9 +137,11 @@ void main() {
       await t.tap(find.text('Keşfet').last);
       await t.pumpAndSettle();
       expect(find.text('3D Ana Meydan'),findsOneWidget);
+      expect(t.getTopLeft(find.byType(Stage)).dy,0);
       await t.tap(find.text('Mesaj').last);
       await t.pumpAndSettle();
       expect(find.text('Henüz mesaj yok'), findsOneWidget);
+      expect(t.getTopLeft(find.byType(Stage)).dy,0);
       await t.tap(find.text('BAYLO').last);
       await t.pumpAndSettle();
       await t.tap(find.byKey(const ValueKey(Game.mole)));

@@ -24,8 +24,8 @@ class Lobby extends StatelessWidget {
           SizedBox(height: 97*u, child: Stack(children: [
             art(icon, height: 95*u,width: 112*u),
             if (icon=='task' && !book.hasReward)
-              Positioned(top:0,right:3*u,child: Container(decoration: const BoxDecoration(
-                color:paper,shape:BoxShape.circle), height:26*u,width:26*u)),
+              Positioned(top:0,right:2*u,child: Container(decoration: const BoxDecoration(
+                color:paper,shape:BoxShape.circle), height:26*u,width:28*u)),
             if (icon=='friends') Positioned(bottom:0,right:0,
               child: Container(width:24*u,height:26*u,decoration: const BoxDecoration(
                 color:paper,shape:BoxShape.circle), child: Center(child: Container(

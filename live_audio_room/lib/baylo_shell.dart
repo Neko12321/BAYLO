@@ -179,7 +179,9 @@ class _BayloShellState extends State<BayloShell> with WidgetsBindingObserver {
     ]);
   }
 
-  void events()=>sheet('Etkinlik',(c)=>[
+  void events(){
+    book.checkDay();
+    sheet('Etkinlik',(c)=>[
     SectionCard(color:cream,child:Padding(padding:const EdgeInsets.all(19),child:
       Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         art('cup',height:55),const SizedBox(height:12),
@@ -193,6 +195,8 @@ class _BayloShellState extends State<BayloShell> with WidgetsBindingObserver {
     const SizedBox(height:14),
     FilledButton(onPressed:(){ Navigator.pop(c);tasks(); },child:const Text('Tüm görevler')),
   ]);
+
+  }
 
   void ranking()=>sheet('Sıralama',(c)=>[
     const Text('Bu cihazdaki oyunların tamamlanan tur sayısına göre sıralanır.'),
@@ -335,7 +339,7 @@ class _BayloShellState extends State<BayloShell> with WidgetsBindingObserver {
         statusBarIconBrightness:Brightness.light,systemNavigationBarColor:paper,
         systemNavigationBarIconBrightness:Brightness.dark),
       child:Scaffold(
-        body: SafeArea(top:false,bottom:false,child:Center(child:ConstrainedBox(
+        body: SafeArea(top:false,bottom:false,child:Align(alignment: Alignment.topCenter,child:ConstrainedBox(
           constraints:const BoxConstraints(maxWidth:550),child:SingleChildScrollView(
             key:PageStorageKey<int>(tab),controller:scroll[tab],child:Column(children:[
                 Stage(avatar:book.avatar,coins:book.coins,profile:()=>select(3),wallet:wallet,events:events),

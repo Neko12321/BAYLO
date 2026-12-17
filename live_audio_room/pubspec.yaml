@@ -1,9 +1,7 @@
 name: live_audio_room
-description: BAYLO social and gaming preview.
-
-publish_to: 'none' # Remove this line if you wish to publish to pub.dev
-
-version: 0.5.0+7
+description: BAYLO oyun ve sosyal alan önizlemesi.
+publish_to: 'none'
+version: 0.6.0+8
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -11,30 +9,18 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-
+  shared_preferences: ^2.3.5
   supabase_flutter: 2.15.4
   webview_flutter: 4.10.0
-
-  zego_uikit: ^2.28.23
-  zego_uikit_prebuilt_live_audio_room: ^3.16.3
-
-  cupertino_icons: ^1.0.2
-  dotted_border: ^2.0.0
-  flutter_screenutil: ">=5.5.3+2 <5.6.1"
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-
   flutter_lints: ^3.0.0
-  import_sorter: ^4.6.0  # run 'flutter pub run import_sorter:main'
-
 
 flutter:
   uses-material-design: true
-
   assets:
-    - assets/images/
-    - assets/avatars/
+    - assets/festival/
     - assets/licenses/
     - assets/plaza/

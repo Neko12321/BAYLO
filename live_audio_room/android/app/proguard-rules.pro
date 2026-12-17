@@ -1,1 +1,1 @@
--keep class **.zego.**  { *; }
+# Application-specific rules for BAYLO.

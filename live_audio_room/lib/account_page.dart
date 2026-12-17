@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'baylo_auth.dart';
+import 'baylo_visuals.dart';
 
 enum AccountStep { login, register, recovery, confirm, recoveryCode, newPassword }
 
@@ -121,22 +122,35 @@ class _AccountPageState extends State<AccountPage> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    if (!configured) {
+      return Scaffold(body: Center(child: SingleChildScrollView(child:
+        Column(children: [
+          AspectRatio(aspectRatio: 3, child: art('stage', fit:BoxFit.fill)),
+          const Avatar(104,0),
+          const SizedBox(height:18),
+          Text('BAYLO',style:heavy(36)),
+          const SizedBox(height:10),
+          const Text('Oyunlarına bu cihazda devam et.'),
+          const SizedBox(height:26),
+          FilledButton.icon(onPressed:demo,icon:const Icon(Icons.play_arrow_rounded),
+            label:const Text('Misafir olarak devam et')),
+          const SizedBox(height:80),
+        ]))));
+    }
     return Scaffold(body: SafeArea(child: Center(child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 460),
       child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(28), children: [
-        Align(alignment: Alignment.centerLeft, child: Container(
-          height: 64, width: 64, decoration: BoxDecoration(color: colors.primaryContainer, borderRadius: BorderRadius.circular(22)),
-          child: Icon(Icons.graphic_eq_rounded, color: colors.primary, size: 36))),
+        const Align(alignment: Alignment.centerLeft, child: Avatar(76,0)),
         const SizedBox(height: 16),
         Text('BAYLO', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, letterSpacing: 3, color: colors.primary)),
         const Text('Birlikte daha eğlenceli.', style: TextStyle(fontSize: 16)),
         const SizedBox(height: 30),
         Text(heading, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
-        Text(configured ? 'Hesabınla güvenli şekilde devam et.' : 'Önizleme modu • Gerçek hesap sistemi henüz bağlanmadı. Gerçek şifreni girme.'),
+        const Text('Hesabınla devam et.'),
         const SizedBox(height: 24),
         Form(key: form, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (step == AccountStep.register || !configured) ...[
+          if (step == AccountStep.register) ...[
             TextFormField(controller: name, enabled: !busy, maxLength: 32,
               textInputAction: TextInputAction.next, decoration: const InputDecoration(labelText: 'Kullanıcı adı', prefixIcon: Icon(Icons.person_outline)),
               validator: (v) => configured && (v == null || v.trim().length < 2) ? 'En az 2 karakter gir.' : null),
@@ -173,10 +187,9 @@ class _AccountPageState extends State<AccountPage> {
               const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(action))),
           if (step == AccountStep.login) TextButton(onPressed: busy ? null : () => switchStep(AccountStep.register), child: const Text('Hesabın yok mu? Kayıt ol'))
           else TextButton(onPressed: busy ? null : () => switchStep(AccountStep.login), child: const Text('Giriş ekranına dön')),
-          if (!configured) OutlinedButton.icon(onPressed: demo, icon: const Icon(Icons.play_arrow_rounded), label: const Text('Demo profiliyle başla')),
         ])),
         const SizedBox(height: 16),
-        const Text('Kişisel bilgilerini sohbetlerde paylaşma.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
+        const Text('Şifreni kimseyle paylaşma.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
       ]),
     ))));
   }

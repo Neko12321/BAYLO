@@ -1,71 +1,39 @@
 // Adapted from JideGuru/FlutterSocialAppUIKit, WTFPL. See bundled license.
 import 'package:flutter/material.dart';
 
+import '../../baylo_visuals.dart';
+
 class ThemeConfig {
-  //Colors for theme
-  static Color lightPrimary = Colors.white;
-  static Color darkPrimary = Color(0xff1f1f1f);
-  static Color lightAccent = const Color(0xffe87900);
-  static Color darkAccent = Colors.lightBlue;
-  static Color lightBG = const Color(0xfff8f7fc);
-  static Color darkBG = Color(0xff121212);
-  static Color badgeColor = Colors.red;
-
-  static ThemeData lightTheme = ThemeData(
-    primaryColor: lightPrimary,
-    scaffoldBackgroundColor: lightBG,
-    appBarTheme: AppBarTheme(
-      backgroundColor: lightBG,
-      elevation: 0,
-      toolbarTextStyle: TextTheme(
-        titleLarge: TextStyle(
-          color: darkBG,
-          fontSize: 18.0,
-          fontWeight: FontWeight.w800,
-        ),
-      ).bodyMedium,
-      titleTextStyle: TextTheme(
-        titleLarge: TextStyle(
-          color: darkBG,
-          fontSize: 18.0,
-          fontWeight: FontWeight.w800,
-        ),
-      ).titleLarge,
-    ),
-    colorScheme: ColorScheme.fromSwatch().copyWith(
-      primary: lightAccent,
-      secondary: lightAccent,
-      surface: lightBG,
-      brightness: Brightness.light,
-    ),
+  static final scheme = ColorScheme.fromSeed(seedColor: bayloOrange).copyWith(
+    primary: const Color(0xffa43c00),
+    secondary: const Color(0xff6d4fd5),
+    surface: Colors.white,
+    onSurface: ink,
   );
-
-  static ThemeData darkTheme = ThemeData(
-    brightness: Brightness.dark,
-    primaryColor: darkPrimary,
-    scaffoldBackgroundColor: darkBG,
-    appBarTheme: AppBarTheme(
-      backgroundColor: darkBG,
-      elevation: 0,
-      toolbarTextStyle: TextTheme(
-        titleLarge: TextStyle(
-          color: lightBG,
-          fontSize: 18.0,
-          fontWeight: FontWeight.w800,
-        ),
-      ).bodyMedium,
-      titleTextStyle: TextTheme(
-        titleLarge: TextStyle(
-          color: lightBG,
-          fontSize: 18.0,
-          fontWeight: FontWeight.w800,
-        ),
-      ).titleLarge,
+  static final lightTheme = ThemeData(
+    colorScheme: scheme,
+    useMaterial3: true,
+    scaffoldBackgroundColor: paper,
+    splashFactory: InkRipple.splashFactory,
+    appBarTheme: const AppBarTheme(
+      backgroundColor: paper, foregroundColor: ink, scrolledUnderElevation: 0,
+      titleTextStyle: TextStyle(color: ink, fontSize: 21, fontWeight: FontWeight.w900)),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: paper, showDragHandle: true,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28)))),
+    snackBarTheme: const SnackBarThemeData(
+      backgroundColor: ink, behavior: SnackBarBehavior.floating),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true, fillColor: Colors.white,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: lilac)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: lilac)),
     ),
-    colorScheme: ColorScheme.fromSwatch().copyWith(
-      secondary: darkAccent,
-      surface: darkBG,
-      brightness: Brightness.dark,
-    ),
+    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(
+      backgroundColor: const Color(0xffff930a), foregroundColor: const Color(0xff481c00),
+      minimumSize: const Size(48,46),
+      textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
+    )),
   );
 }

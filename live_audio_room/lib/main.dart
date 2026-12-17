@@ -1,25 +1,38 @@
 import 'package:flutter/material.dart';
-import 'baylo_shell.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'baylo_shell.dart';
 import 'vendor/social/theme_config.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   LicenseRegistry.addLicense(() async* {
     for (final name in ['social-ui', 'snake']) {
       final license = await rootBundle.loadString('assets/licenses/$name.txt');
       yield LicenseEntryWithLineBreaks([name], license);
     }
   });
-  runApp(const MyApp());
-}
-class MyApp extends StatelessWidget {
-  const MyApp({Key? key}) : super(key: key);
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(title: 'BAYLO', debugShowCheckedModeBanner: false,
-      theme: ThemeConfig.lightTheme, themeMode: ThemeMode.light,
-      home: const BayloRoot());
+  SharedPreferences? storage;
+  try {
+    storage = await SharedPreferences.getInstance();
+  } on Object {
+    // A storage failure should not prevent playing a session.
   }
+  runApp(MyApp(storage: storage));
+}
+
+class MyApp extends StatelessWidget {
+  final SharedPreferences? storage;
+  const MyApp({super.key, this.storage});
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'BAYLO',
+    debugShowCheckedModeBanner: false,
+    theme: ThemeConfig.lightTheme,
+    home: BayloRoot(storage: storage),
+  );
 }

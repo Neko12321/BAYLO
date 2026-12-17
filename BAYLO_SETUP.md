@@ -1,39 +1,56 @@
-# BAYLO 0.6.0 · Android
+# BAYLO 0.7.1 · Android
 
-## Önizleme
+## İlk giriş
 
-Uygulama doğrudan BAYLO oyun ekranında açılır. Mesaj bölümünde oyun bildirimleri, Keşfet bölümünde yerel 3D meydan ve oyun araması, Benim bölümünde profil ve ayarlar bulunur. Ses odaları, ZEGO bağımlılıkları ve mikrofon servisi bu sürümden çıkarıldı.
+Uygulama önce Giriş Yap ve Kayıt Ol seçeneklerini gösterir. Yapılandırmasız APK’da e-posta ve şifreyle oluşturulan profil bu cihazda çalışır. E-posta sahipliği doğrulanmaz. Ayrı bir şifre kullanın. Cihazda parola yerine rastgele tuzla üretilmiş PBKDF2 çıktısı tutulur. Uygulamayı veya verilerini silmek cihaz profilini ve oyun geçmişini siler. Bulut bağlantısı açıldığında yeni bir bulut hesabı kullanılır. Yerel hesap otomatik aktarılmaz.
 
-Yeni profilde bakiye, XP, seviye, tur ve rozet sayıları sıfırdır. Her tamamlanan tur 10 XP verir. Günlük görevlerin ödülleri Görev ekranından elle alınır. Profil resimleri için kullanılan altınlar yalnızca deneme puanıdır. Cihaz saati ve yerel depolama güvenilir sunucu verisi olarak kullanılamaz.
+Yeni profilde altın, XP, seviye ve rozet sayıları sıfırdır. Tamamlanan her oyun 10 XP verir. Günlük ödüller Görev ekranından alınır. Puanların parasal değeri yoktur. Profil, anılar, sekiz basamaklı yerel ID ve ödüller sunucuya eşitlenmez.
 
-* Köstebek Kim ve Mikrofon Bende bir cihazda grup oyunlarıdır. Mikrofon Bende ses kaydetmez.
-* Batak, koz maçalı 13 ellik tek dağıtımda üç bilgisayar oyuncusu ile oynanır.
-* Bingo tek veya iki kartla aynı telefonda oynanır. TEK ve Çılgın Uçuş tek oyunculudur.
-* En Popüler seçkisi sabittir. Çok Oynanan ve Son Oynananlar bu profildeki tur geçmişini kullanır.
-* Özel mesaj, ajansta kayıt, çevrimiçi arkadaşlar, aile ve VIP üyeliği aktif değildir. Ödemeler kapalıdır.
-* Sekiz basamaklı ID bu cihazdaki profili gösterir. Sunucu kimliği, yetki veya giriş anahtarı olarak kullanılmaz. Profil tercihleri ve anlar uygulama verileri ile birlikte silinir.
+**Sohbet** sekmesi altı kişiye kadar davetli sesli masaları açar. Ayrıntılar ve iki telefonla test adımları [sesli masa kılavuzunda](BAYLO_VOICE_UI.md) bulunur. Oyunlar sekmesinde cihazda oynama ve sesli masa seçenekleri ayrı sunulur. Çılgın Uçuş tek kişiliktir. Çiz & Bil, Sohbet sekmesindedir.
+
+Mesaj sekmesinde yerel oyun ve görev bildirimleri bulunur. Keşfet sekmesinde arama ve 3D meydan vardır. Özel mesaj, sunucuya rapor gönderimi, aile üyeliği, ajans, VIP ödeme ve çevrimiçi arkadaş listesi bu yapılandırmada kapalıdır.
 
 ## Derleme
 
-Flutter 3.29.3, JDK 17, Android SDK 36 ve Node.js 22 ile live_audio_room içinde çalıştırın.
+Flutter 3.29.3, JDK 17, Android SDK 36 ve Node.js 22 ile proje kökünden çalıştırın.
 
 ```sh
+cd live_audio_room
 node plaza/prepare.mjs
+node party/prepare.cjs
+node --test party/table.test.cjs
 flutter pub get
 flutter analyze --no-fatal-infos --no-fatal-warnings
-flutter test --reporter expanded
+BAYLO_RENDER=yes flutter test --reporter expanded
 flutter build apk --debug --target-platform android-arm64
 ```
 
-Meydan varlıklarının derlemeden önce indirilmesi gerekir. APK bunları çevrimdışı içerir. Testlerde BAYLO_RENDER=yes seçeneği ile 360 piksel genişliğinde ana sayfa ve profil görüntüleri üretilebilir. Yeni CI koşusunda oluşturulan hata ayıklama anahtarı önceki APK ile uyuşmayabilir. Önizlemede fiziksel cihaz testi ve yayın imzası ayrı adımlardır.
+Meydan ve sesli masa dosyaları derleme sırasında paketlenir. Önizleme görüntüleri build/screens dizinine yazılır. Ağ testi için Chrome veya Chromium bulunan bir Linux ortamında aşağıdaki komutlar iki ayrı tarayıcı oturumunda çift yönlü ses paketlerini ve bir çizim turunu sınar.
 
-## Test hesabı altyapısını bağlama
-1. Kullanıcı tarafından açılmış, ücretli özellikleri etkinleştirilmemiş ayrı Supabase test projesi kullan.
-2. Authentication bölümünde e-posta ve şifre girişini, e-posta doğrulamasını etkinleştir.
-3. Confirm signup ve Reset password e-posta şablonlarına doğrulama kodu için `{{ .Token }}` ekle. Kod temelli akışı test et. SMTP teslimatı, rate limit ve varsayılan e-posta gönderim kısıtlarını kontrol et. Herkese açık lansmandan önce uygun e-posta altyapısı gerekir.
-4. SQL Editor üzerinden `supabase/migrations/202612140001_baylo_foundation.sql` dosyasını çalıştır. Bu test migration'ı bir kez uygula.
-5. Uygulamayı test için aşağıdaki değerlerle derle (yalnızca HTTPS Supabase proje URL'si ve `sb_publishable_` ile başlayan herkese açık anahtar kabul edilir):
-   `flutter build apk --debug --target-platform android-arm64 --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY`
-6. Kayıt/doğrulama, giriş, hatalı şifre, kurtarma kodu, şifre değiştirme, profil, rapor ekleme ve çıkışı iki test hesabıyla dene. RLS ile başka hesapların özel verilerinin okunamadığını doğrula.
-7. CI mevcut haliyle anahtarsız offline APK üretir. Gerçek proje bağlantısı kurulmadı. bu adımlar uygulanmadan gerçek kayıt çalışmaz.
+```sh
+BAYLO_BROWSER_TEST=1 node party/prepare.cjs
+node party/browser.test.cjs
+```
 
+## Firebase ile ücretsiz Google ve e-posta bağlantısı
+
+1. [Firebase konsolunda](https://console.firebase.google.com/) proje sahibi hesabıyla Spark planında bir proje oluşturun. Faturalandırma eklemeyin.
+2. Android uygulamasını `com.baylo.social` paket adıyla kaydedin. Aynı test anahtarını koruyun. Yerel anahtar için `live_audio_room/android` dizininde `./gradlew signingReport` komutundan debug SHA-1 ve SHA-256 değerlerini alın. Proje ayarlarında Android uygulamasına ekleyin.
+3. Authentication menüsünde E-posta/Şifre ve Google sağlayıcılarını etkinleştirin. Gerekirse Google destek adresini hesap sahibinin seçtiği adresle ayarlayın. Oturum açma ayarlarında SMS sağlayıcısını kapalı bırakın.
+4. Google’ı açtıktan sonra güncel Android istemci dosyasını indirip `live_audio_room/android/app/google-services.json` konumuna koyun. Web OAuth istemcisi bulunmalıdır. Gradle buradan `default_web_client_id` kaynağını üretir. Uygulama, Credential Manager ile aldığı Google kimlik belirtecini Firebase’e iletir.
+5. GitHub Actions için istemci JSON içeriğini `BAYLO_GOOGLE_SERVICES_JSON` adlı Actions sırrına kaydedin. Tutarlı bir debug imzası için yalnızca testlere ayrılmış, Android standart debug biçimindeki anahtar deposunun Base64 içeriği `BAYLO_DEBUG_KEYSTORE_BASE64` adıyla saklanabilir. Yayın anahtarı, hizmet hesabı, OAuth istemci gizli anahtarı ve parolalar uygulamaya veya depoya konmamalıdır.
+6. Yeniden derleyin. Kayıt, e-posta doğrulama bağlantısı, giriş, sıfırlama, Google hesap seçimi, iptal ve çıkışı test edin. SHA ve paket bilgileri APK’yı imzalayan gerçek anahtarla aynı olmalıdır. Geçici bir CI anahtarıyla üretilen APK, başka bir anahtarla imzalanan sürümün üstüne yüklenemez.
+
+[Google girişi](https://firebase.google.com/docs/auth/android/google-signin) · [E-posta girişi](https://firebase.google.com/docs/auth/android/password-auth)
+
+## Telefon numarasıyla doğrulama
+
+Spark yapılandırmasında SMS gönderimi kapalıdır. Uygulama örnek bir kodu kabul etmez. Android bağlantısı numarayı ülke koduyla alır, sağlayıcıdan bir doğrulama oturumu bekler ve altı basamaklı kodu o oturumla doğrular. Yeniden gönderme için 60 saniye beklenir. Android’in anında doğrulaması da desteklenir.
+
+Gerçek SMS için Firebase Blaze gerekir. [Google Identity Platform fiyatlarında](https://cloud.google.com/identity-platform/pricing) günlük ilk 10 SMS için ücret alınmaması, faturalandırma gereğini kaldırmaz. Ücretli kullanıma karar verilmeden gerçek SMS açılmamalıdır. Telefon sağlayıcısı, bölge kısıtları, Play Integrity, SHA parmak izleri ve kullanım kotaları ayrıca yapılandırılır. `BAYLO_ENABLE_BILLED_SMS` derleme değişkeni varsayılan olarak kapalıdır. İstemci bayrağı bir maliyet kontrolü sağlamaz. Projede telefon sağlayıcısını da kapalı tutun.
+
+[Telefon doğrulama](https://firebase.google.com/docs/auth/android/phone-auth) · [Kotalar](https://firebase.google.com/docs/auth/limits)
+
+## Önceki Supabase seçeneği
+
+Firebase dosyası sağlanmazsa önceki Supabase e-posta yapılandırması da kullanılabilir. E-posta doğrulaması açık bir projede kayıt ve kurtarma şablonlarına `{{ .Token }}` alanını ekleyin. Mevcut `supabase/migrations/202612140001_baylo_foundation.sql` geçişini ayrı test projesinde uygulayın. `SUPABASE_URL` ve `SUPABASE_PUBLISHABLE_KEY` değerlerini Flutter derlemesine dart-define ile verin. URL HTTPS, anahtar yayımlanabilir türde olmalıdır. Bu yapılandırma Google veya SMS sağlayıcılarını açmaz.

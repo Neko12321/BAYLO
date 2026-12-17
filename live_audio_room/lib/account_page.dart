@@ -7,7 +7,7 @@ enum AccountStep { login, register, recovery, confirm, recoveryCode, newPassword
 class AccountPage extends StatefulWidget {
   final BayloAuth auth;
   final ValueChanged<BayloAccount> onEnter;
-  const AccountPage({Key? key, required this.auth, required this.onEnter}) : super(key: key);
+  const AccountPage({super.key, required this.auth, required this.onEnter});
   @override
   State<AccountPage> createState() => _AccountPageState();
 }

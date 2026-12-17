@@ -115,11 +115,15 @@ void main() {
       addTearDown(t.view.reset);
       await t.pumpWidget(RepaintBoundary(key:key,child:MyApp(storage:storage)));
       await t.pumpAndSettle();
+      if(width==360)await snapshot(t,key,'BAYLO-oyunlar');
+      if (find.text('Oyunlar').evaluate().isEmpty) {
+        debugPrint('Active texts: ${t.widgetList<Text>(find.byType(Text)).map((v)=>v.data).join(" | ")}');
+        debugPrint('All texts: ${t.widgetList<Text>(find.byType(Text,skipOffstage:false)).map((v)=>v.data).join(" | ")}');
+      }
       expect(find.text('Sohbet Odası'), findsNothing);
       expect(find.text('Oyunlar'),findsOneWidget);
       expect(find.text('0'),findsWidgets);
       expect(find.byKey(const ValueKey(Game.mole)),findsOneWidget);
-      if(width==360)await snapshot(t,key,'BAYLO-oyunlar');
       await t.tap(find.text('Benim').last);
       await t.pumpAndSettle();
       expect(find.text('Misafir'),findsOneWidget);

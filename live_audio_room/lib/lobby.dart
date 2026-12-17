@@ -2,18 +2,14 @@ import 'package:flutter/material.dart';
 import 'baylo_visuals.dart';
 import 'progress.dart';
 
-class Lobby extends StatefulWidget {
+class Lobby extends StatelessWidget {
   final ProgressBook book;
   final ValueChanged<Game> play;
+  final Listing filter;
+  final ValueChanged<Listing> onFilter;
   final VoidCallback ranking, tasks, friends, table;
   const Lobby({super.key, required this.book, required this.play, required this.ranking,
-    required this.tasks, required this.friends, required this.table});
-  @override
-  State<Lobby> createState() => _LobbyState();
-}
-
-class _LobbyState extends State<Lobby> {
-  Listing filter = Listing.recent;
+    required this.tasks, required this.friends, required this.table, required this.filter, required this.onFilter});
   static const tabs = ['Son Oynananlar','En Popüler','Çok Oynanan','Yeni'];
   static const symbols = [Icons.access_time_filled_rounded, Icons.local_fire_department_rounded,
       Icons.people_alt_rounded, Icons.star_rounded];
@@ -21,13 +17,13 @@ class _LobbyState extends State<Lobby> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
     final u = constraints.maxWidth / 707;
-    final games = widget.book.games(filter);
+    final games = book.games(filter);
     Widget action(String icon,String label,String note,VoidCallback onTap) =>
       Expanded(child: Press(label.replaceAll('\n',' '), onTap,
         Padding(padding: EdgeInsets.symmetric(horizontal: 5*u),child: Column(children: [
           SizedBox(height: 97*u, child: Stack(children: [
             art(icon, height: 95*u,width: 112*u),
-            if (icon=='task' && !widget.book.hasReward)
+            if (icon=='task' && !book.hasReward)
               Positioned(top:0,right:3*u,child: Container(decoration: const BoxDecoration(
                 color:paper,shape:BoxShape.circle), height:26*u,width:26*u)),
             if (icon=='friends') Positioned(bottom:0,right:0,
@@ -47,17 +43,17 @@ class _LobbyState extends State<Lobby> {
       SizedBox(height:10*u),
       Padding(padding:EdgeInsets.symmetric(horizontal:14*u),
         child: Row(children:[
-          action('cup','Sıralama','Kişisel rekorlar',widget.ranking),
+          action('cup','Sıralama','Kişisel rekorlar',ranking),
           divider(),
-          action('task','Görev','',widget.tasks),
+          action('task','Görev','',tasks),
           divider(),
-          action('friends','Çevrimiçi\nArkadaşlar','',widget.friends),
+          action('friends','Çevrimiçi\nArkadaşlar','',friends),
         ])),
       SizedBox(height:31*u),
       Padding(padding: EdgeInsets.symmetric(horizontal:26*u),
         child: Row(children:[
           Expanded(child:fitText('Oyunlar',49*u,alignment:Alignment.centerLeft)),
-          Press('Masa oyunları',widget.table,
+          Press('Masa oyunları',table,
             Container(width:282*u,height:66*u,decoration: capsule(color:cream),
               child: Row(mainAxisAlignment:MainAxisAlignment.center,children:[
                 art('pad',width:43*u),
@@ -76,8 +72,8 @@ class _LobbyState extends State<Lobby> {
           final active = filter.index==i;
           final color = active?Colors.white:muted;
           return Press(tabs[i],(){
-            setState(()=>filter=Listing.values[i]);
-            Scrollable.ensureVisible(context,alignment: .5, duration: const Duration(milliseconds:250));
+            onFilter(Listing.values[i]);
+            Scrollable.of(context).position.ensureVisible(context.findRenderObject()!,alignment:.5,duration:const Duration(milliseconds:250));
           },AnimatedContainer(duration:const Duration(milliseconds:180),
             width: [218,162,177,113][i]*u,
             decoration: capsule(color: active ? bayloOrange : lilac),
@@ -93,7 +89,7 @@ class _LobbyState extends State<Lobby> {
         child:Column(children:[
           for(int i=0;i<games.length;i+=2) Row(children:[
             for(final game in games.skip(i).take(2)) Expanded(
-              child:Press(game.title,()=>widget.play(game),
+              child:Press(game.title,()=>play(game),
                 AspectRatio(aspectRatio:331/262,child:art(game.name,fit:BoxFit.fill)),
                 key:ValueKey(game))),
           ]),

@@ -45,6 +45,7 @@ class BayloShell extends StatefulWidget {
 class _BayloShellState extends State<BayloShell> with WidgetsBindingObserver {
   late final book = ProgressBook(widget.storage,widget.account.id);
   int tab = 0;
+  Listing listing = Listing.recent;
   bool busy = false;
   String get displayName => widget.account.isDemo ? book.guestName : widget.account.name;
   final scroll = List.generate(4,(_)=>ScrollController());
@@ -323,6 +324,7 @@ class _BayloShellState extends State<BayloShell> with WidgetsBindingObserver {
   Widget build(BuildContext context) => ListenableBuilder(listenable:book,builder:(context,_) {
     final pages = [
       Lobby(book:book,play:play,ranking:ranking,tasks:tasks,table:table,
+        filter:listing, onFilter:(value)=>setState(()=>listing=value),
         friends:()=>info('Çevrimiçi Arkadaşlar','Bu sürümde arkadaş listesi çevrimdışı. Birlikte oynamak için davet paylaşabilirsin.',action:invite,label:'Davet et')),
       messages(),
       _Explore(play:play),
@@ -334,15 +336,13 @@ class _BayloShellState extends State<BayloShell> with WidgetsBindingObserver {
         systemNavigationBarIconBrightness:Brightness.dark),
       child:Scaffold(
         body: SafeArea(top:false,bottom:false,child:Center(child:ConstrainedBox(
-          constraints:const BoxConstraints(maxWidth:550),child:IndexedStack(index:tab,children:[
-            for (int i=0;i<pages.length;i++) ListView(controller:scroll[i],padding:EdgeInsets.zero,
-              children:[
+          constraints:const BoxConstraints(maxWidth:550),child:SingleChildScrollView(
+            key:PageStorageKey<int>(tab),controller:scroll[tab],child:Column(children:[
                 Stage(avatar:book.avatar,coins:book.coins,profile:()=>select(3),wallet:wallet,events:events),
                 if (widget.storage==null || book.storageFailed) const Padding(padding: EdgeInsets.all(8),
                   child: Text('Kayıt alanı açılamadı. Bu oturumdaki ilerleme geçici.',textAlign:TextAlign.center)),
-                pages[i],
-              ]),
-          ])))),
+                pages[tab],
+              ]))))),
         bottomNavigationBar:Align(alignment:Alignment.bottomCenter,heightFactor:1,
           child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:550),
             child:SocialTemplateNavigation(index:tab,unread:book.unread,onTap:select))),

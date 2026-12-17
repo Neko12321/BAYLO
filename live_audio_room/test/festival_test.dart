@@ -14,6 +14,7 @@ import 'package:live_audio_room/baylo_visuals.dart';
 import 'package:live_audio_room/games.dart';
 import 'package:live_audio_room/main.dart';
 import 'package:live_audio_room/progress.dart';
+import 'package:live_audio_room/party_page.dart';
 
 Future<void> loadFonts() async {
   final folder='${Platform.environment["FLUTTER_ROOT"]}/bin/cache/artifacts/material_fonts';
@@ -85,6 +86,37 @@ void main() {
     again.complete(Game.cards,1);
     expect(again.ready(0),true);
     expect(again.coins,5);
+  });
+
+  test('Live rounds count once, survive restart and reset daily progress',()async{
+    SharedPreferences.setMockInitialValues({});
+    final storage=await SharedPreferences.getInstance();
+    var day=DateTime(2026,12,17);
+    final book=ProgressBook(storage,'member',clock:()=>day);
+    for(final id in ['bogus','draw','draw','mole','cards']){book.onlineResult(id);}
+    expect(book.points,40);
+    expect(book.ready(1),true);
+    final again=ProgressBook(storage,'member',clock:()=>day);
+    expect(again.points,40);
+    expect(again.drawings,2);
+    expect(again.ready(1),true);
+    day=day.add(const Duration(days:1));
+    again.checkDay();
+    expect(again.progress(1),0);
+  });
+
+  testWidgets('Invitation code is normalized before Android handoff',(t)async{
+    String? invitation;
+    await t.pumpWidget(MaterialApp(home:Scaffold(body:Builder(builder:(c)=>TextButton(
+      onPressed:()async{invitation=await showDialog<String>(context:c,builder:(_)=>const PartyDialog());},
+      child:const Text('Davet'))))));
+    await t.tap(find.text('Davet'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const ValueKey('partyField')),'abcd efgh jk23');
+    await t.pumpAndSettle();
+    await t.tap(find.text('Katıl'));
+    await t.pumpAndSettle();
+    expect(invitation,'ABCDEFGHJK23');
   });
 
   test('Batak plays 52 legal unique cards across 13 tricks',(){
@@ -160,7 +192,22 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Oyunlar'),findsNothing);
       expect(find.text('Google ile devam et'),findsOneWidget);
-      if(width==360)await snapshot(t,key,'BAYLO-giris');
+      if(width==360){
+        await snapshot(t,key,'BAYLO-giris');
+        await t.ensureVisible(find.text('Google ile devam et'));
+        await t.pumpAndSettle();
+        await t.tap(find.text('Google ile devam et'));
+        await t.pumpAndSettle();
+        expect(find.textContaining('Firebase bağlantısı'),findsOneWidget);
+        expect(find.text('Oyunlar'),findsNothing);
+        await t.ensureVisible(find.text('Telefon ile devam et'));
+        await t.pumpAndSettle();
+        await t.tap(find.text('Telefon ile devam et'));
+        await t.pumpAndSettle();
+        expect(t.widget<FilledButton>(find.byKey(const ValueKey('submit'))).onPressed,isNull);
+        await t.tap(find.text('Girişe dön'));
+        await t.pumpAndSettle();
+      }
       await t.tap(find.byKey(const ValueKey('registerTab')));
       await t.pumpAndSettle();
       await t.enterText(find.byKey(const ValueKey('name')),'Gezgin');

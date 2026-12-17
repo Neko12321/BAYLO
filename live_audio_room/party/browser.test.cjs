@@ -7,6 +7,7 @@ const {execFileSync}=require('node:child_process');
 const root='android/app/src/main/assets/baylo/';
 const fatal=[];
 const httpd=http.createServer((req,res)=>{
+  if(req.url==="/favicon.ico"){res.writeHead(204);res.end();return;}
   if(!/^\/[a-z0-9_.-]+$/.test(req.url)||!fs.existsSync(root+req.url.slice(1))){
     res.writeHead(404);res.end();return;
   }
@@ -18,6 +19,14 @@ const httpd=http.createServer((req,res)=>{
   res.writeHead(200,{'Content-Type':{html:'text/html',js:'application/javascript',css:'text/css',webp:'image/webp'}[ext]});
   res.end(bytes);
 });
+async function until(page,check) {
+  const until=Date.now()+14000;
+  while(Date.now()<until){
+    if(await page.evaluate(check))return;
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  throw Error('Timeout: '+check.toString().slice(0,120));
+}
 async function run(){
   PeerServer({port:9123,host:'127.0.0.1',path:'/party'});
   await new Promise(resolve=>httpd.listen(9124,'127.0.0.1',resolve));
@@ -48,10 +57,10 @@ async function run(){
     await b.getByText('Hazırım',{exact:true}).click();
     await a.getByText('Oyunu başlat',{exact:true}).waitFor();
     await a.click('#mic');
-    await b.waitForFunction(()=>[...document.querySelectorAll('audio')].some(a=>a.srcObject?.getAudioTracks().some(t=>t.readyState==='live')));
+    await until(b,()=>[...document.querySelectorAll('audio')].some(a=>a.srcObject?.getAudioTracks().some(t=>t.readyState==='live')));
     await b.click('#mic');
     for(const page of [a,b]) {
-      await page.waitForFunction(async()=>{
+      await until(page,async()=>{
         const c=[...incoming.values()][0]?.call.peerConnection;
         if(!c)return false;
         const stats=await c.getStats();return [...stats.values()].some(r=>r.type==='inbound-rtp'&&r.kind==='audio'&&r.bytesReceived>300);
@@ -65,14 +74,14 @@ async function run(){
     const word=await a.evaluate(()=>view.word);
     const r=await a.locator('#board').boundingBox();
     await a.mouse.move(r.x+15,r.y+25);await a.mouse.down();await a.mouse.move(r.x+90,r.y+95,{steps:7});await a.mouse.up();
-    await b.waitForFunction(()=>boardCache.length>1);
+    await until(b,()=>boardCache.length>1);
     await b.fill('#text',word);await b.press('#text','Enter');
-    await b.waitForFunction(()=>view.phase==='between');
+    await until(b,()=>view.phase==='between');
     await b.evaluate(()=>window.muteForBackground());
-    await a.waitForFunction(()=>incoming.size===0);
+    await until(a,()=>incoming.size===0);
     assert.equal(await b.evaluate(()=>!!stream),false);
     await b.evaluate(()=>window.stopParty());
-    await a.waitForFunction(()=>view.players.length===1 && view.phase==='lobby');
+    await until(a,()=>view.players.length===1 && view.phase==='lobby');
     assert.deepEqual(fatal,[]);
     console.log('Host approval, drawing, private word, correct guess, mute and exit verified');
   } finally {await browser.close()}

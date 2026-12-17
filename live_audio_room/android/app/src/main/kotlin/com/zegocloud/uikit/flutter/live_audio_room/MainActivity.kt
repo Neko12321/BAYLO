@@ -6,8 +6,15 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var accounts: AccountBridge? = null
+    override fun onDestroy() {
+        accounts?.dispose()
+        super.onDestroy()
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        accounts = AccountBridge(this,flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.baylo.social/share")
             .setMethodCallHandler { call, result ->
                 val text = call.arguments as? String

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class BayloAuthException implements Exception {
@@ -31,6 +32,30 @@ class BayloAccount {
 }
 
 class BayloAuth {
+  static const channel = MethodChannel('com.baylo.social/account');
+  static bool native(BayloAccount a) => a.id.startsWith('device_') || a.id.startsWith('firebase_');
+  static Future<Map<String,dynamic>> capabilities() async {
+    try {
+      return await channel.invokeMapMethod<String,dynamic>('status',<String,String>{}) ?? {};
+    } on MissingPluginException { return {}; }
+    on PlatformException { return {}; }
+  }
+
+  Future<BayloAccount?> platform(String method,[Map<String,String> fields=const {}]) async {
+    try {
+      final data=await channel.invokeMapMethod<String,dynamic>(method,fields);
+      if (data==null)return null;
+      final id=data['id'] as String;
+      if(!id.startsWith('device_')&&!id.startsWith('firebase_'))throw const BayloAuthException('Hesap doğrulanamadı.');
+      return BayloAccount(id:id, name:data['name'] as String,email:data['email'] as String,
+        token:'',refreshToken:'',expiresAt:DateTime.now());
+    } on PlatformException catch(e) {
+      throw BayloAuthException(e.message??'İşlem tamamlanamadı.');
+    } on MissingPluginException {
+      throw const BayloAuthException('Bu giriş yöntemi Android sürümünde kullanılabilir.');
+    }
+  }
+
   static const url = String.fromEnvironment('SUPABASE_URL');
   static const key = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
   static bool get configured {
@@ -106,6 +131,10 @@ class BayloAuth {
   });
   Future<BayloAccount> rename(BayloAccount account, String name) => _guard(() async {
     if (account.isDemo) return account.renamed(name);
+    if (native(account)) {
+      await platform('rename',{'name':name});
+      return account.renamed(name);
+    }
     final current = await refresh(account);
     await _client.auth.updateUser(UserAttributes(data: {'display_name': name}));
     return current.renamed(name);
@@ -117,6 +146,7 @@ class BayloAuth {
   });
   Future<void> logout(BayloAccount account) => _guard(() async {
     if (account.isDemo) return;
+    if (native(account)) {await platform('logout');return;}
     final client = _client;
     try {
       await client.auth.signOut();
@@ -126,7 +156,7 @@ class BayloAuth {
     }
   });
   Future<BayloAccount> report(BayloAccount account, String category, String target, String note) => _guard(() async {
-    if (account.isDemo) throw const BayloAuthException('Demo modunda bildirim gönderilmez.');
+    if (account.isDemo || native(account)) throw const BayloAuthException('Bildirim sunucusu bağlı değil.');
     final current = await refresh(account);
     await _client.from('baylo_reports').insert({
       'reporter_id': current.id, 'category': category, 'target': target, 'note': note

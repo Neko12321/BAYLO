@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:live_audio_room/batak.dart';
+import 'package:live_audio_room/baylo_auth.dart';
 import 'package:live_audio_room/baylo_visuals.dart';
 import 'package:live_audio_room/games.dart';
 import 'package:live_audio_room/main.dart';
@@ -105,15 +106,69 @@ void main() {
     }
   });
 
+  testWidgets('Only a valid SMS challenge can unlock the account',(t) async {
+    SharedPreferences.setMockInitialValues({});
+    final platform=TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final called=<String>[];
+    platform.setMockMethodCallHandler(BayloAuth.channel,(call)async{
+      called.add(call.method);
+      if(call.method=='status') return {'cloud':true,'google':true,'phone':true};
+      if(call.method=='verify') throw PlatformException(code:'otp',message:'Kod geçersiz');
+      return null;
+    });
+    addTearDown(()=>platform.setMockMethodCallHandler(BayloAuth.channel,null));
+    t.view.devicePixelRatio=1;
+    t.view.physicalSize=const Size(390,850);
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MyApp(storage:await SharedPreferences.getInstance()));
+    await t.pumpAndSettle();
+    expect(find.text('Oyunlar'),findsNothing);
+    await t.tap(find.text('Telefon ile devam et'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const ValueKey('number')),'+90 500 000 0000');
+    await t.tap(find.byKey(const ValueKey('submit')));
+    await t.pumpAndSettle();
+    expect(called.where((x)=>x=='send'),hasLength(1));
+    await t.enterText(find.byKey(const ValueKey('code')),'57');
+    await t.tap(find.byKey(const ValueKey('submit')));
+    await t.pumpAndSettle();
+    expect(called, isNot(contains('verify')));
+    await t.enterText(find.byKey(const ValueKey('code')),'999999');
+    await t.tap(find.byKey(const ValueKey('submit')));
+    await t.pumpAndSettle();
+    expect(find.text('Kod geçersiz'),findsOneWidget);
+    expect(find.text('Oyunlar'),findsNothing);
+    await t.pumpWidget(const SizedBox());
+  });
+
   for(final width in [360.0,320.0,412.0]){
     testWidgets('Lobby and profile on $width pt', (t) async {
       SharedPreferences.setMockInitialValues({});
       final storage=await SharedPreferences.getInstance();
       final key=GlobalKey();
+      final platform=TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      platform.setMockMethodCallHandler(BayloAuth.channel,(call)async{
+        if(call.method=='status')return {'cloud':false,'google':false,'phone':false};
+        if(call.method=='register')return {'id':'device_preview','name':'Gezgin','email':'test@example.invalid'};
+        throw PlatformException(code:'denied');
+      });
+      addTearDown(()=>platform.setMockMethodCallHandler(BayloAuth.channel,null));
       t.view.devicePixelRatio=1;
       t.view.physicalSize=Size(width,width==320?600:width*2.172);
       addTearDown(t.view.reset);
       await t.pumpWidget(RepaintBoundary(key:key,child:MyApp(storage:storage)));
+      await t.pumpAndSettle();
+      expect(find.text('Oyunlar'),findsNothing);
+      expect(find.text('Google ile devam et'),findsOneWidget);
+      if(width==360)await snapshot(t,key,'BAYLO-giris');
+      await t.tap(find.byKey(const ValueKey('registerTab')));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const ValueKey('name')),'Gezgin');
+      await t.enterText(find.byKey(const ValueKey('email')),'test@example.invalid');
+      await t.enterText(find.byKey(const ValueKey('password')),'sample-password');
+      await t.ensureVisible(find.byKey(const ValueKey('submit')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('submit')));
       await t.pumpAndSettle();
       if(width==360)await snapshot(t,key,'BAYLO-oyunlar');
       expect(t.getTopLeft(find.byType(Stage)).dy,0);
@@ -125,7 +180,7 @@ void main() {
       expect(find.byKey(const ValueKey(Game.mole)),findsOneWidget);
       await t.tap(find.text('Benim').last);
       await t.pumpAndSettle();
-      expect(find.text('Misafir').hitTestable(),findsOneWidget);
+      expect(find.text('Gezgin').hitTestable(),findsOneWidget);
       expect(find.text('Lv.0'),findsOneWidget);
       expect(t.getTopLeft(find.byType(Stage)).dy,0);
       if(width==360)await snapshot(t,key,'BAYLO-profil');

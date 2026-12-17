@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'baylo_auth.dart';
 import 'baylo_visuals.dart';
 
-enum AccountStep { login, register, recovery, confirm, recoveryCode, newPassword }
+enum StepKind { email, number, code, recover, confirm, recoveryCode, newPassword }
 
 class AccountPage extends StatefulWidget {
   final BayloAuth auth;
@@ -13,184 +16,224 @@ class AccountPage extends StatefulWidget {
 }
 
 class _AccountPageState extends State<AccountPage> {
-  final form = GlobalKey<FormState>();
-  final name = TextEditingController();
-  final email = TextEditingController();
-  final password = TextEditingController();
-  final code = TextEditingController();
-  AccountStep step = AccountStep.login;
-  BayloAccount? recoveryAccount;
-  bool busy = false, hidden = true;
+  final form=GlobalKey<FormState>();
+  final name=TextEditingController(),email=TextEditingController(),password=TextEditingController();
+  final number=TextEditingController(text:'+90 '),code=TextEditingController();
+  late final methods=BayloAuth.capabilities();
+  StepKind step=StepKind.email;
+  bool register=false,busy=false,hidden=true;
+  Map<String,dynamic> features={};
   String? message;
-  bool get configured => BayloAuth.configured;
-  bool get needsEmail => step == AccountStep.login || step == AccountStep.register || step == AccountStep.recovery;
-  bool get needsPassword => step == AccountStep.login || step == AccountStep.register || step == AccountStep.newPassword;
-  String get heading {
-    switch (step) {
-      case AccountStep.login: return 'Tekrar hoş geldin!';
-      case AccountStep.register: return 'BAYLO’ya katıl';
-      case AccountStep.recovery: return 'Şifreni yenile';
-      case AccountStep.confirm: return 'E-postanı doğrula';
-      case AccountStep.recoveryCode: return 'Güvenlik kodu';
-      case AccountStep.newPassword: return 'Yeni şifre oluştur';
-    }
-  }
-  String get action {
-    switch (step) {
-      case AccountStep.login: return 'Giriş yap';
-      case AccountStep.register: return 'Hesap oluştur';
-      case AccountStep.recovery: return 'Kod gönder';
-      case AccountStep.confirm: return 'Doğrula';
-      case AccountStep.recoveryCode: return 'Kodu doğrula';
-      case AccountStep.newPassword: return 'Şifreyi değiştir';
-    }
+  int wait=0;
+  Timer? cooldown;
+  BayloAccount? recovered;
+  bool get cloud=>features['cloud']==true;
+  bool get hosted=>!cloud && BayloAuth.configured;
+  bool get phone=>step==StepKind.number||step==StepKind.code;
+  bool get start=>step==StepKind.email;
+  bool get pin=>step==StepKind.code||step==StepKind.confirm||step==StepKind.recoveryCode;
+
+  @override
+  void initState(){
+    super.initState();
+    methods.then((v){if(mounted)setState(()=>features=v);});
   }
   @override
-  void dispose() {
-    name.dispose(); email.dispose(); password.dispose(); code.dispose(); super.dispose();
+  void dispose(){
+    cooldown?.cancel();
+    for(final c in [name,email,password,number,code]) { c.dispose(); }
+    super.dispose();
   }
-  void switchStep(AccountStep next) {
-    if (busy) return;
-    setState(() { step = next; message = null; password.clear(); code.clear(); recoveryAccount = null; });
+
+  void go(StepKind kind,{bool? signUp}){
+    if(busy)return;
+    if(phone && kind!=StepKind.code && features['phone']==true) widget.auth.platform('cancel');
+    setState((){
+      if(signUp!=null)register=signUp;
+      step=kind; message=null; code.clear();password.clear();recovered=null;hidden=true;
+    });
   }
-  Future<void> submit() async {
-    if (!configured || busy || !(form.currentState?.validate() ?? false)) return;
-    setState(() { busy = true; message = null; });
+
+  void startCountdown(){
+    cooldown?.cancel();
+    wait=60;
+    cooldown=Timer.periodic(const Duration(seconds:1),(t){
+      if(!mounted){t.cancel();return;}
+      setState(()=>wait--);
+      if(wait==0)t.cancel();
+    });
+  }
+  Future<void> run({bool google=false,bool resend=false}) async {
+    if(busy)return;
+    if(!google&&!resend&&!(form.currentState?.validate()??false))return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState((){busy=true;message=null;});
     try {
-      BayloAccount? result;
-      final address = email.text.trim().toLowerCase();
-      switch (step) {
-        case AccountStep.login:
-          result = await widget.auth.login(address, password.text);
-          break;
-        case AccountStep.register:
-          result = await widget.auth.register(address, password.text, name.text.trim());
-          if (mounted && result == null) setState(() { step = AccountStep.confirm; message = 'E-postana gelen doğrulama kodunu gir.'; });
-          break;
-        case AccountStep.recovery:
-          await widget.auth.recover(address);
-          if (mounted) setState(() { step = AccountStep.recoveryCode; message = 'Hesap varsa e-postana bir kod gönderildi.'; });
-          break;
-        case AccountStep.confirm:
-          result = await widget.auth.verify(address, code.text.trim(), false);
-          break;
-        case AccountStep.recoveryCode:
-          final verified = await widget.auth.verify(address, code.text.trim(), true);
-          if (mounted) setState(() { recoveryAccount = verified; step = AccountStep.newPassword; });
-          break;
-        case AccountStep.newPassword:
-          final a = recoveryAccount;
-          if (a == null) throw const BayloAuthException('Önce doğrulama kodunu gir.');
-          await widget.auth.changePassword(a, password.text);
-          result = a;
-          break;
+      final flags=await methods;
+      if(!mounted)return;
+      final mail=email.text.trim().toLowerCase();
+      final username=name.text.trim();
+      final pass=password.text;
+      BayloAccount? user;
+      if(google){
+        if(flags['google']!=true)throw const BayloAuthException('Google girişi için BAYLO’nun Firebase bağlantısı henüz kurulmadı. E-postayla devam edebilirsin.');
+        user=await widget.auth.platform('google');
+      } else if (phone) {
+        if(flags['phone']!=true)throw const BayloAuthException('SMS gönderimi bu sürümde kapalı. E-posta ile devam edebilirsin.');
+        if(step==StepKind.number||resend){
+          if(wait>0)return;
+          user=await widget.auth.platform('send',{'phone':number.text.replaceAll(' ','')});
+          if(mounted && user==null){step=StepKind.code;code.clear();startCountdown();}
+        }else{
+          user=await widget.auth.platform('verify',{'code':code.text});
+        }
+      }else if (hosted) {
+        switch(step) {
+          case StepKind.email:
+            user=register?await widget.auth.register(mail,pass,username):await widget.auth.login(mail,pass);
+            if(user==null)step=StepKind.confirm;
+          case StepKind.recover:
+            await widget.auth.recover(mail);step=StepKind.recoveryCode;
+          case StepKind.confirm:
+            user=await widget.auth.verify(mail,code.text,false);
+          case StepKind.recoveryCode:
+            recovered=await widget.auth.verify(mail,code.text,true);step=StepKind.newPassword;
+          case StepKind.newPassword:
+            await widget.auth.changePassword(recovered!,pass);user=recovered;
+          default:break;
+        }
+      }else if(step==StepKind.recover){
+        await widget.auth.platform('reset',{'email':mail});
+        message='Hesabın varsa yenileme bağlantısı e-postana gönderildi.';
+        step=StepKind.email;
+      }else{
+        user=await widget.auth.platform(register?'register':'login',{'email':mail,'password':pass,'name':username});
+        if(user==null && register && cloud){
+          message='E-postandaki bağlantıyla hesabını doğrulayıp giriş yap.';
+          register=false;
+        }
       }
-      if (!mounted) return;
-      password.clear();
-      code.clear();
-      if (result != null) widget.onEnter(result);
-    } on BayloAuthException catch (e) {
-      if (mounted) setState(() => message = e.message);
-    } catch (_) {
-      if (mounted) setState(() => message = 'İşlem tamamlanamadı. Tekrar dene.');
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-  Future<void> resend() async {
-    if (busy) return;
-    setState(() { busy = true; message = null; });
-    try {
-      if (step == AccountStep.recoveryCode) {
-        await widget.auth.recover(email.text.trim().toLowerCase());
-      } else {
-        await widget.auth.resend(email.text.trim().toLowerCase());
-      }
-      if (mounted) setState(() => message = 'Yeni kod istendi. E-postanı kontrol et.');
+      if(!mounted)return;
+      code.clear();password.clear();
+      if(user!=null)widget.onEnter(user);
     } on BayloAuthException catch(e) {
-      if (mounted) setState(() => message = e.message);
-    } catch (_) {
-      if (mounted) setState(() => message = 'Kod gönderilemedi.');
+      message=e.message;
+    } on Object {
+      message='İşlem tamamlanamadı. Tekrar dene.';
     } finally {
-      if (mounted) setState(() => busy = false);
+      if(mounted)setState(()=>busy=false);
     }
   }
-  void demo() {
-    final n = name.text.trim();
-    widget.onEnter(BayloAccount.demo(n.isEmpty ? 'Misafir' : n));
-  }
+
+  String get action=>switch(step){
+    StepKind.number=>wait>0?'$wait sn sonra tekrar dene':'Kod gönder',
+    StepKind.code||StepKind.confirm||StepKind.recoveryCode=>'Doğrula',
+    StepKind.recover=>'E-posta gönder',
+    StepKind.newPassword=>'Şifremi değiştir',
+    StepKind.email=>register?'Kayıt Ol':'Giriş Yap',
+  };
+
+  Widget option(String title,Widget icon,VoidCallback tap)=>OutlinedButton(
+    style:OutlinedButton.styleFrom(minimumSize:const Size(0,49),backgroundColor:Colors.white,
+      side:const BorderSide(color:Color(0xffe4e0f2)),foregroundColor:ink),
+    onPressed:busy?null:tap,child:Row(mainAxisAlignment:MainAxisAlignment.center,children:[
+      icon,const SizedBox(width:10),Flexible(child:fitText(title,15))]));
+
   @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    if (!configured) {
-      return Scaffold(body: Center(child: SingleChildScrollView(child:
-        Column(children: [
-          AspectRatio(aspectRatio: 3, child: art('stage', fit:BoxFit.fill)),
-          const Avatar(104,0),
-          const SizedBox(height:18),
-          Text('BAYLO',style:heavy(36)),
-          const SizedBox(height:10),
-          const Text('Oyunlarına bu cihazda devam et.'),
-          const SizedBox(height:26),
-          FilledButton.icon(onPressed:demo,icon:const Icon(Icons.play_arrow_rounded),
-            label:const Text('Misafir olarak devam et')),
-          const SizedBox(height:80),
-        ]))));
-    }
-    return Scaffold(body: SafeArea(child: Center(child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 460),
-      child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(28), children: [
-        const Align(alignment: Alignment.centerLeft, child: Avatar(76,0)),
-        const SizedBox(height: 16),
-        Text('BAYLO', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, letterSpacing: 3, color: colors.primary)),
-        const Text('Birlikte daha eğlenceli.', style: TextStyle(fontSize: 16)),
-        const SizedBox(height: 30),
-        Text(heading, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-        const SizedBox(height: 8),
-        const Text('Hesabınla devam et.'),
-        const SizedBox(height: 24),
-        Form(key: form, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (step == AccountStep.register) ...[
-            TextFormField(controller: name, enabled: !busy, maxLength: 32,
-              textInputAction: TextInputAction.next, decoration: const InputDecoration(labelText: 'Kullanıcı adı', prefixIcon: Icon(Icons.person_outline)),
-              validator: (v) => configured && (v == null || v.trim().length < 2) ? 'En az 2 karakter gir.' : null),
-            const SizedBox(height: 12),
-          ],
-          if (needsEmail) ...[
-            TextFormField(controller: email, enabled: configured && !busy, keyboardType: TextInputType.emailAddress,
-              textInputAction: TextInputAction.next, autocorrect: false,
-              decoration: const InputDecoration(labelText: 'E-posta', prefixIcon: Icon(Icons.mail_outline)),
-              validator: (v) => v == null || !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(v.trim()) ? 'Geçerli bir e-posta gir.' : null),
-            const SizedBox(height: 14),
-          ],
-          if (needsPassword) ...[
-            TextFormField(controller: password, enabled: configured && !busy, obscureText: hidden,
-              autocorrect: false, enableSuggestions: false,
-              decoration: InputDecoration(labelText: step == AccountStep.newPassword ? 'Yeni şifre' : 'Şifre',
-                prefixIcon: const Icon(Icons.lock_outline), suffixIcon: IconButton(onPressed: () => setState(() => hidden = !hidden),
-                icon: Icon(hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined))),
-              validator: (v) => v == null || v.length < (step == AccountStep.login ? 1 : 8) ? 'Şifreni kontrol et (yeni şifre en az 8 karakter).' : null),
-            const SizedBox(height: 14),
-          ],
-          if (step == AccountStep.confirm || step == AccountStep.recoveryCode) ...[
-            TextFormField(controller: code, enabled: configured && !busy, keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'E-posta doğrulama kodu', prefixIcon: Icon(Icons.pin_outlined)),
-              validator: (v) => v == null || !RegExp(r'^[0-9]{6,10}$').hasMatch(v.trim()) ? 'Geçerli kodu gir.' : null),
-            TextButton(onPressed: busy || !configured ? null : resend, child: const Text('Yeniden kod gönder')),
-          ],
-          if (message != null) Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text(message!, style: TextStyle(color: colors.primary))),
-          if (step == AccountStep.login) Align(alignment: Alignment.centerRight,
-            child: TextButton(onPressed: busy ? null : () => switchStep(AccountStep.recovery), child: const Text('Şifremi unuttum'))),
-          const SizedBox(height: 8),
-          FilledButton(onPressed: configured && !busy ? submit : null,
-            child: Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: busy ?
-              const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(action))),
-          if (step == AccountStep.login) TextButton(onPressed: busy ? null : () => switchStep(AccountStep.register), child: const Text('Hesabın yok mu? Kayıt ol'))
-          else TextButton(onPressed: busy ? null : () => switchStep(AccountStep.login), child: const Text('Giriş ekranına dön')),
-        ])),
-        const SizedBox(height: 16),
-        const Text('Şifreni kimseyle paylaşma.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
-      ]),
-    ))));
+  Widget build(BuildContext context){
+    final u=(MediaQuery.sizeOf(context).width/390).clamp(.8,1.2);
+    final unavailable=phone&&features['phone']!=true;
+    return AnnotatedRegion<SystemUiOverlayStyle>(value:SystemUiOverlayStyle.light.copyWith(
+      statusBarColor:Colors.transparent,systemNavigationBarColor:paper,systemNavigationBarIconBrightness:Brightness.dark),
+      child:Scaffold(body:SafeArea(top:false,child:SingleChildScrollView(
+        padding:const EdgeInsets.only(bottom:24),
+        child:Column(children:[
+          SizedBox(height:171*u,child:Stack(alignment:Alignment.topCenter,children:[
+            Positioned.fill(bottom:35*u,child:art('stage',fit:BoxFit.fill)),
+            Positioned(bottom:0,child:Avatar(102*u,0)),
+          ])),
+          const SizedBox(height:8),Text('BAYLO',style:heavy(34).copyWith(letterSpacing:1.8)),
+          const SizedBox(height:6),
+          const Text('Sesini aç, oyuna katıl.',style:TextStyle(fontSize:15,fontWeight:FontWeight.w600,color:muted)),
+          const SizedBox(height:22),
+          Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:450),child:Padding(
+            padding:const EdgeInsets.symmetric(horizontal:24),child:Form(key:form,child:Column(
+              crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+                if(start) Container(height:50,padding:const EdgeInsets.all(4),decoration:capsule(color:lilac),
+                  child:Row(children:[for(final signup in [false,true]) Expanded(child:Press(
+                    signup?'Kayıt Ol':'Giriş Yap',()=>go(StepKind.email,signUp:signup),
+                    AnimatedContainer(duration:const Duration(milliseconds:170),
+                      key: ValueKey(signup?'registerTab':'loginTab'),
+                      decoration:capsule(color:signup==register?Colors.white:Colors.transparent),
+                      alignment:Alignment.center,child:fitText(signup?'Kayıt Ol':'Giriş Yap',16,
+                        color:signup==register?ink:muted)),selected:signup==register))]))
+                else Text(phone?'Telefonla devam et':step==StepKind.recover?'Şifremi unuttum':
+                  step==StepKind.newPassword?'Yeni şifre':'E-postanı doğrula',style:heavy(24)),
+                const SizedBox(height:16),
+                if(start&&!cloud&&!hosted) const Padding(padding:EdgeInsets.only(bottom:12),child:
+                  Text('E-posta profili yalnız bu cihazda saklanır. BAYLO için ayrı bir şifre kullan.',style:TextStyle(fontSize:13,color:muted))),
+                if(start&&register)...[
+                  TextFormField(key:const ValueKey('name'),controller:name,enabled:!busy,maxLength:32,
+                    textInputAction:TextInputAction.next,
+                    decoration:const InputDecoration(labelText:'Kullanıcı adı',counterText:'',prefixIcon:Icon(Icons.person_outline_rounded)),
+                    validator:(v)=>(v??'').trim().length<2?'En az 2 karakter gir.':null),
+                  const SizedBox(height:12),
+                ],
+                if(start||step==StepKind.recover)...[
+                  TextFormField(key:const ValueKey('email'),controller:email,enabled:!busy,
+                    textInputAction:start?TextInputAction.next:TextInputAction.done,
+                    keyboardType:TextInputType.emailAddress,autocorrect:false,maxLength:254,
+                    decoration:const InputDecoration(labelText:'E-posta',counterText:'',prefixIcon:Icon(Icons.alternate_email_rounded)),
+                    validator:(v)=>RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(v?.trim()??'')?null:'Geçerli bir e-posta gir.'),
+                  const SizedBox(height:12),
+                ],
+                if(start||step==StepKind.newPassword)...[
+                  TextFormField(key:const ValueKey('password'),controller:password,enabled:!busy,maxLength:128,
+                    obscureText:hidden,autocorrect:false,enableSuggestions:false,onFieldSubmitted:(_)=>run(),
+                    decoration:InputDecoration(labelText:'Şifre',counterText:'',prefixIcon:const Icon(Icons.lock_outline_rounded),
+                      suffixIcon:IconButton(onPressed:()=>setState(()=>hidden=!hidden),
+                        icon:Icon(hidden?Icons.visibility_outlined:Icons.visibility_off_outlined))),
+                    validator:(v)=>(v??'').length<(register||!cloud&&!hosted||!start?8:1)?'Şifreni kontrol et. Yeni şifre en az 8 karakter olmalı.':null),
+                  if(!register&&(cloud||hosted)) Align(alignment:Alignment.centerRight,child:TextButton(
+                    onPressed:()=>go(StepKind.recover),child:const Text('Şifremi unuttum'))),
+                ],
+                if(step==StepKind.number)...[
+                  Text(unavailable?'Bu sürümde SMS gönderimi kapalı. Numaran işlenmez.':
+                    'Telefonuna 6 haneli kod gönderilir. Doğrulama için numaran Google ile paylaşılır. Operatör ücreti uygulanabilir.'),
+                  const SizedBox(height:14),
+                  TextFormField(key:const ValueKey('number'),controller:number,keyboardType:TextInputType.phone,
+                    enabled:!busy&&!unavailable,maxLength:21,
+                    decoration:const InputDecoration(labelText:'Telefon numarası',hintText:'+90 5XX XXX XX XX',prefixIcon:Icon(Icons.phone_outlined)),
+                    validator:(v)=>RegExp(r'^\+[1-9]\d{7,14}$').hasMatch((v??'').replaceAll(' ',''))?null:'Ülke koduyla telefon numaranı gir.'),
+                ],
+                if(pin)...[
+                  Text(phone?'${number.text} numarasına gelen 6 haneli kodu gir.':'E-postana gelen kodu gir.'),
+                  const SizedBox(height:12),
+                  TextFormField(key:const ValueKey('code'),controller:code,enabled:!busy,keyboardType:TextInputType.number,
+                    maxLength:phone?6:10,autofillHints:const [AutofillHints.oneTimeCode],
+                    style:heavy(22).copyWith(letterSpacing:5),textAlign:TextAlign.center,
+                    inputFormatters:[FilteringTextInputFormatter.digitsOnly],
+                    decoration:const InputDecoration(labelText:'Doğrulama kodu'),
+                    validator:(v)=>(v??'').length<6?'Kodu kontrol et.':null),
+                  if(phone) TextButton(onPressed:wait>0||busy?null:()=>run(resend:true),
+                    child:Text(wait>0?'Tekrar gönder · $wait sn':'Tekrar gönder')),
+                ],
+                if(message!=null) Padding(padding:const EdgeInsets.only(top:12),child:
+                  Text(message!,style:const TextStyle(fontWeight:FontWeight.w600,color:brown))),
+                const SizedBox(height:16),
+                FilledButton(key:const ValueKey('submit'),onPressed:busy||unavailable||step==StepKind.number&&wait>0?null:()=>run(),
+                  style:FilledButton.styleFrom(minimumSize:const Size(0,50)),
+                  child:busy?const SizedBox.square(dimension:20,child:CircularProgressIndicator(strokeWidth:2)):Text(action)),
+                if(start)...[
+                  const SizedBox(height:14),
+                  const Row(children:[Expanded(child:Divider(color:lilac)),Padding(padding:EdgeInsets.symmetric(horizontal:14),
+                    child:Text('veya',style:TextStyle(color:muted))),Expanded(child:Divider(color:lilac))]),
+                  const SizedBox(height:12),
+                  option('Google ile devam et',Text('G',style:heavy(22,const Color(0xff3367d6))),()=>run(google:true)),
+                  const SizedBox(height:9),
+                  option('Telefon ile devam et',const Icon(Icons.phone_iphone_rounded,size:21),()=>go(StepKind.number)),
+                ] else TextButton(onPressed:busy?null:()=>go(StepKind.email,signUp:false),child:const Text('Girişe dön')),
+              ]))))),
+        ])))));
   }
 }

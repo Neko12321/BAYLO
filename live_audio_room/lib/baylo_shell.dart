@@ -20,7 +20,7 @@ class BayloRoot extends StatefulWidget {
 
 class _BayloRootState extends State<BayloRoot> {
   final auth = BayloAuth();
-  BayloAccount? account = BayloAuth.configured ? null : BayloAccount.demo('Misafir');
+  BayloAccount? account;
   @override
   Widget build(BuildContext context) {
     final a = account;
@@ -289,7 +289,7 @@ class _BayloShellState extends State<BayloShell> with WidgetsBindingObserver {
 
   void settings() => sheet('Ayarlar',(c)=>[
     ListTile(title:Text(displayName,style:heavy(18)),subtitle:Text(widget.account.isDemo?
-      'Bu cihazdaki misafir profili':widget.account.email),
+      'Bu cihazdaki misafir profili':widget.account.email.isEmpty ? "Telefon hesabı" : widget.account.email),
       leading: Avatar(44,book.avatar),trailing:const Icon(Icons.edit_outlined),
       onTap:(){Navigator.pop(c);editName();}),
     ListTile(leading:const Icon(Icons.shield_outlined),title:const Text('Güvenlik ve gizlilik'),
@@ -298,7 +298,7 @@ class _BayloShellState extends State<BayloShell> with WidgetsBindingObserver {
     ListTile(leading:const Icon(Icons.flag_outlined),title:const Text('Sorun bildir'),
       onTap:(){Navigator.pop(c);report();}),
     ListTile(leading:const Icon(Icons.info_outline),title:const Text('BAYLO hakkında'),
-      subtitle:const Text('0.6.0'),onTap:(){Navigator.pop(c);showAboutDialog(context:context,applicationName:'BAYLO',applicationVersion:'0.6.0',applicationIcon:const Avatar(44,0));}),
+      subtitle:const Text('0.7.0'),onTap:(){Navigator.pop(c);showAboutDialog(context:context,applicationName:'BAYLO',applicationVersion:'0.7.0',applicationIcon:const Avatar(44,0));}),
     ListTile(leading:const Icon(Icons.logout),title:const Text('Çıkış yap'),
       onTap:busy?null:(){Navigator.pop(c);logout();}),
   ]);

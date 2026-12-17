@@ -52,7 +52,14 @@ jobs:
         run: |
           df -h
           free -h
-      - name: Build ARM64 debug APK (offline preview)
+      - name: Load optional public Firebase client config
+        env:
+          BAYLO_CONFIG: ${{ secrets.BAYLO_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$BAYLO_CONFIG" ]; then
+            printf '%s' "$BAYLO_CONFIG" > android/app/google-services.json
+          fi
+      - name: Build ARM64 debug APK
         run: flutter build apk --debug --target-platform android-arm64
       - name: Check resources on failure
         if: failure()

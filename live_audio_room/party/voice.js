@@ -1,6 +1,8 @@
 'use strict';
 const config=JSON.parse(Baylo.config());
 const owner=!config.code;
+const practice=owner&&config.practice==='1'&&BoardGames.has(config.game);
+if(practice)document.body.classList.add('practice');
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function randomToken(n){
   return [...crypto.getRandomValues(new Uint8Array(n))].map(v=>alphabet[v%32]).join('');
@@ -12,9 +14,9 @@ let peer,me,table,uplink,stream=null,sessionKey=owner?randomToken(22):null,silen
 let micWait=false,recordIntent=0,heartbeat=Date.now(),lastChat=0;
 el('code').textContent=code.match(/.{1,4}/g).join(' ');
 el('copy').onclick=()=>{Baylo.copy(code);toast('Kod kopyalandı')};
-function shareInvite(){Baylo.share(code)}
+function shareInvite(){if(!practice)Baylo.share(code)}
 el('share').onclick=shareInvite;
-el('exit').onclick=()=>view?ask(owner?'Masa herkes için kapansın mı?':'Sohbetten ayrıl?',[
+el('exit').onclick=()=>practice?ask('Antrenmandan ayrıl?',[[ 'Oyundan çık',()=>{stopParty();Baylo.leave()} ]]):view?ask(owner?'Masa herkes için kapansın mı?':'Sohbetten ayrıl?',[
   [owner?'Masayı kapat':'Ayrıl',()=>{stopParty();Baylo.leave()}]]):Baylo.leave();
 el('again').onclick=()=>location.reload();
 el('chat').onsubmit=e=>{
@@ -68,7 +70,14 @@ function broadcast(){
   for(const [id,c] of links)transmit(c,{t:'state',s:table.view(id),key:sessionKey});
 }
 function hostEvent(id,event){
-  if(closed||!table?.act(id,event))return;
+  if(closed)return;
+  if(!table?.act(id,event)){
+    if(event?.t==='tile'){
+      const msg='Bu hamle geçersiz. Aldığın taşı kullan veya geri ver.';
+      if(id===me)toast(msg);else transmit(links.get(id),{t:'notice',msg});
+    }
+    return;
+  }
   if(event.t==='line'||event.t==='clear'){
     const points=event.t==='clear'?null:event.value;
     receiveStroke(points);
@@ -98,7 +107,7 @@ function showRequests(){
     const row=element('div');
     row.append(element('span',r.name+' katılmak istiyor'),
       button('Kabul et',()=>{
-        if(!r.c.open||!table.add({id,name:r.name,avatar:r.avatar})){
+        if(table.active||table.players.length>=(modes[table.mode][3]||6)||!r.c.open||!table.add({id,name:r.name,avatar:r.avatar})){
           deny(r.c,'Masa dolu veya oyun başladı.');return;
         }
         links.set(id,r.c);requests.delete(id);
@@ -137,7 +146,7 @@ function hostLink(c){
       }
       hostEvent(id,e);return;
     }
-    if(e.t!=='hello'||e.code!==code||requests.has(id)||links.has(id)||requests.size>=8||table.active||table.players.length>=6){
+    if(e.t!=='hello'||e.code!==code||requests.has(id)||links.has(id)||requests.size>=8||table.active||table.players.length>=(modes[table.mode][3]||6)){
       deny(c,'Bu masaya şu anda katılamazsın.');return;
     }
     requests.set(id,{c,name:clean(e.name,20)||'Oyuncu',avatar:e.avatar});
@@ -163,6 +172,7 @@ function join(host){
       clearTimeout(enterTimer);
       enterTimer=setTimeout(()=>fail('Yanıt gelmedi'),55000);return;
     }
+    if(e.t==='notice'){toast(clean(e.msg,90));return}
     if(e.t==='no')return fail(clean(e.msg,80));
     if(e.t==='state'&&e.s?.host===host&&typeof e.key==='string'){
       sessionKey=e.key;applyState(e.s);return;
@@ -203,7 +213,7 @@ function receiveCall(call,attempt=0){
 }
 function syncMedia(){
   if(!view||closed)return;
-  const ids=view.players.filter(p=>p.id!==me).map(p=>p.id);
+  const ids=view.players.filter(p=>p.id!==me&&!p.bot).map(p=>p.id);
   for(const id of outgoing.keys())if(!stream||!ids.includes(id))endOutgoing(id);
   for(const id of incoming.keys())if(!view.players.some(p=>p.id===id&&p.mic))endIncoming(id);
   if(!stream||!view.players.find(p=>p.id===me)?.mic)return;
@@ -226,6 +236,7 @@ function muteForBackground(){
   command('mic',null,{on:false});
 }
 async function toggleMic(){
+  if(practice)return;
   if(stream)return muteForBackground();
   if(micWait||closed||!view)return;
   const request=++recordIntent;
@@ -267,6 +278,11 @@ setInterval(async()=>{
   for(const seat of document.querySelectorAll('[data-player]'))seat.classList.toggle('speaking',speaking.has(seat.dataset.player));
 },600);
 async function boot(){
+  if(practice){
+    me='host';table=new Table({id:me,...meInfo},config.title,config.game);
+    while(BoardGames.addBot(table)){}
+    table.begin();broadcast();return;
+  }
   if(!window.Peer||!window.RTCPeerConnection||!crypto.subtle)throw Error('unsupported');
   const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('baylo-v1:'+code));
   const host='byh'+[...new Uint8Array(hash)].slice(0,16).map(b=>b.toString(16).padStart(2,'0')).join('');

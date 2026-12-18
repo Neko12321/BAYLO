@@ -1,7 +1,9 @@
 'use strict';
 // Authoritative, per-invite state. The host keeps all secrets and sends only
 // an individual player's view. Commands carry the current turn nonce.
+const boardRules=typeof module!=='undefined'?require('./boards.js'):BoardGames;
 const modes = {
+  ...boardRules.modes,
   draw: ['Çiz & Bil', 2, 'Sırayla çiz. Kelimeyi ilk bulan en çok puanı alır.'],
   mole: ['Köstebek Kim', 3, 'Birinin kelimesi farklı. İpucu ver, dinle ve gizli oy kullan.'],
   song: ['Mikrofon Bende', 2, 'Kelimeyi içeren bir şarkı söyle. Diğerleri yıldız versin.'],
@@ -41,7 +43,7 @@ class Table {
     this.mode=Object.hasOwn(modes,mode)?mode:'draw';
     this.phase='lobby';
     this.nonce=0;
-    this.serial=0;
+    this.serial=0;this.teams=false;this.board=null;
     this.round=0;
     this.log=[];
     this.result='';
@@ -64,6 +66,7 @@ class Table {
     if(id===this.host||!this.player(id))return;
     const name=this.player(id).name;
     this.players=this.players.filter(p=>p.id!==id);
+    this.teams=false;
     if(this.active){this.lobby();this.say('BAYLO',name+' ayrıldı. Tur iptal edildi.')}
   }
   say(name,text) {
@@ -76,24 +79,25 @@ class Table {
   }
   lobby(){
     this.set('lobby');
-    this.strokes=[];this.result='';
-    for(const p of this.players)p.ready=p.id===this.host;
+    this.strokes=[];this.result='';this.board=null;this.round=0;
+    for(const p of this.players)p.ready=!!p.bot||p.id===this.host;
   }
   finish(text) {
     this.set('result');
     this.result=text;
     this.serial++;
     this.strokes=[];
-    for(const p of this.players)p.ready=p.id===this.host;
+    for(const p of this.players)p.ready=!!p.bot||p.id===this.host;
   }
   enough(){
-    return this.players.length>=modes[this.mode][1] &&
+    return this.players.length>=modes[this.mode][1] && this.players.length<=(modes[this.mode][3]||6) &&
       (this.mode!=='cards'||this.players.length===4) && this.players.every(p=>p.ready);
   }
   begin(){
     if(this.active||!this.enough())return false;
     this.round=0;this.result='';this.answers=new Map();
     this.log=[];this.strokes=[];
+    if(boardRules.has(this.mode))return boardRules.begin(this);
     if(this.mode==='mole'){
       this.spy=pick(this.ids);
       this.pair=shuffle(pick(wordPairs));
@@ -152,6 +156,7 @@ class Table {
   tick(now=Date.now()){
     if(!this.end||now<this.end)return false;
     switch(this.phase){
+      case 'board':return boardRules.tick(this);
       case 'between':
         this.round++;this.result='';this.answers.clear();
         if(this.mode==='draw')this.newDrawing();
@@ -230,13 +235,16 @@ class Table {
     if(e.n!==this.nonce)return false;
     if(e.t==='reset'&&owner){this.lobby();return true}
     if(!this.active){
-      if(e.t==='mode'&&owner&&Object.hasOwn(modes,e.mode)){
+      if(owner&&boardRules.has(this.mode)&&boardRules.lobbyAction(this,e))return true;
+      if(e.t==='mode'&&owner&&typeof e.mode==='string'&&Object.hasOwn(modes,e.mode)){
+        this.players=this.players.filter(p=>!p.bot);this.teams=false;
         this.mode=e.mode;this.lobby();return true;
       }
       if(e.t==='ready'&&!owner){p.ready=!p.ready;return true}
       if(e.t==='start'&&owner)return this.begin();
       return false;
     }
+    if(this.phase==='board')return boardRules.act(this,id,e);
     const v=e.value;
     switch(this.phase){
       case 'draw':
@@ -305,6 +313,8 @@ class Table {
       round:this.round,result:this.result,log:this.log,serial:this.serial,active:this.active,canStart:this.enough(),
       remaining:Math.max(0,(this.end||0)-Date.now()),turn:this.turn.id,answered:!!this.answers?.has(id),
       answerCount:this.answers?.size||0};
+    v.teams=this.teams;
+    if(this.phase==='board')v.board=boardRules.snapshot(this,this.ids.indexOf(id));
     if(this.phase==='clue'||this.phase==='vote')v.word=this.pair[id===this.spy?1:0];
     if(this.phase==='draw'){
       if(id===this.turn.id || v.answered)v.word=this.word;

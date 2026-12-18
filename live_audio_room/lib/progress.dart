@@ -5,12 +5,18 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 enum Game {
+  yuzbir('101 Okey','2–4 kişi • Eşli veya tekli','Taş çek, 101 puanlık perlerle ya da 5 çiftle aç. Masadaki perlere işle ve son taşını at. Dört kişilik masada karşılıklı oturanlar eş olabilir.'),
+  ludo('Ludo','2–4 kişi','Altı atınca bir piyon çıkar. Yıldızlı kareler güvenli. Rakibini yakala ve dört piyonunu tam zarla merkeze ulaştır.'),
+  okey('Klasik Okey','2–4 kişi • Eşli veya tekli','Ortadan ya da soldan taş çek. 14 taşı seri ve gruplar veya 7 çift halinde diz. Fazla taşını seçip bit.'),
+  chess('Satranç','2 kişi • Her hamle 90 sn','Bir taşa dokun ve işaretlenen karelerden birini seç. Şah mat kazanır. Rok, geçerken alma ve piyon terfisi oynanabilir.'),
   mole('Köstebek Kim', '3–8 kişi', 'Telefonu sırayla elden ele verin. İpuçlarından köstebeği bulun.'),
   cards('Batak', '3 botla', 'Koz maça. Kaç el alacağını seç ve hedefini tuttur.'),
   bingo('Bingo', '1–2 kişi', 'Top çekin. Yatay, dikey veya çapraz bir sıra tamamlayan kazanır.'),
   single('TEK', 'Tek kişi', 'Her turda diğerlerinden farklı olan simgeyi yakala. Üç hakkın var.'),
   song('Mikrofon Bende', '2 takım', 'Verilen kelimeyle bir şarkı söyle. Puanı karşı takım verir. Ses kaydı yapılmaz.'),
   pilot('Çılgın Uçuş', 'Tek kişi', 'Uçağı yükseltmek için dokun. Bulutların arasından geç ve yıldızları topla.');
+
+  bool get isBoard => this==Game.yuzbir || this==Game.okey || this==Game.ludo || this==Game.chess;
 
   const Game(this.title, this.players, this.rules);
   final String title, players, rules;
@@ -226,14 +232,14 @@ class ProgressBook extends ChangeNotifier {
       case Listing.recent:
         return {...history, ...Game.values}.toList();
       case Listing.picks:
-        return [Game.cards, Game.bingo, Game.mole, Game.pilot, Game.song, Game.single];
+        return [Game.ludo, Game.yuzbir, Game.cards, Game.okey, Game.chess, Game.bingo, Game.mole, Game.pilot, Game.song, Game.single];
       case Listing.plays:
         return Game.values.toList()..sort((a,b) {
           final result = (rounds[b] ?? 0).compareTo(rounds[a] ?? 0);
           return result != 0 ? result : a.index.compareTo(b.index);
         });
       case Listing.fresh:
-        return Game.values.reversed.toList();
+        return Game.values.where((g)=>g.isBoard).toList();
     }
   }
 }

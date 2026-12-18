@@ -5,6 +5,10 @@ import 'baylo_visuals.dart';
 
 const partyChannel = MethodChannel('com.baylo.social/party');
 const partyModes = {
+  'yuzbir': ('101 Okey', '2–4 kişi', 'Seri veya çift aç'),
+  'ludo': ('Ludo', '2–4 kişi', 'Zar at, piyonlarını taşı'),
+  'okey': ('Klasik Okey', '2–4 kişi', 'Seri diz veya çifte git'),
+  'chess': ('Satranç', '2 kişi', 'Rakibini mat et'),
   'draw': ('Çiz & Bil', '2–6 kişi', 'Çiz, tahmin et'),
   'mole': ('Köstebek Kim', '3–6 kişi', 'Gizli kelime'),
   'cards': ('Batak', '4 kişi', 'Koz maça'),
@@ -67,7 +71,7 @@ class PartyPage extends StatelessWidget {
       const SizedBox(height:9),
       SectionCard(child:Column(children:[
         for(final m in partyModes.entries)...[
-          if(m.key!='draw')const Divider(height:1,indent:75,color:paper),
+          if(m.key!=partyModes.keys.first)const Divider(height:1,indent:75,color:paper),
           Press('${m.value.$1} masası aç',()=>create(m.key),Padding(
             padding:const EdgeInsets.symmetric(vertical:8,horizontal:10),
             child:Row(children:[

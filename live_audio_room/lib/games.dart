@@ -14,8 +14,8 @@ class GamePage extends StatefulWidget {
   final Game game;
   final int best;
   final ValueChanged<int> finish;
-  final VoidCallback? online;
-  const GamePage({super.key,this.online,required this.game,required this.best,required this.finish});
+  final VoidCallback? online, practice, join;
+  const GamePage({super.key,this.online,this.practice,this.join,required this.game,required this.best,required this.finish});
   @override
   State<GamePage> createState()=>_GamePageState();
 }
@@ -55,13 +55,21 @@ class _GamePageState extends State<GamePage> {
         if(widget.online!=null)...[
           FilledButton.icon(onPressed:widget.online,icon:const Icon(Icons.mic_rounded),label:const Text('Sesli masada oyna')),
           const SizedBox(height:8),
-          OutlinedButton(onPressed:()=>setState(()=>playing=true),child:Text(result==null?'Bu cihazda oyna':'Tekrar oyna')),
-        ]else
+          if (g.isBoard)...[
+            OutlinedButton.icon(onPressed:widget.join,icon:const Icon(Icons.key_rounded),label:const Text('Kodla katıl')),
+            const SizedBox(height:8),
+            OutlinedButton.icon(onPressed:widget.practice,icon:const Icon(Icons.smart_toy_rounded),label:const Text('Botlarla oyna')),
+          ]else
+            OutlinedButton(onPressed:()=>setState(()=>playing=true),child:Text(result==null?'Bu cihazda oyna':'Tekrar oyna')),
+        ]else if(g.isBoard)
+          FilledButton(onPressed:widget.practice,child:const Text('Botlarla oyna'))
+        else
           FilledButton(onPressed:()=>setState(()=>playing=true),child:Text(result==null?'Başla':'Tekrar oyna')),
         if(result!=null) TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Oyunlara dön')),
       ]);
     } else {
       content=switch(g){
+        Game.yuzbir || Game.okey || Game.chess || Game.ludo => throw StateError('Masa oyunları Android oyun ekranında başlar.'),
         Game.mole=>_Mole(done),
         Game.cards=>BatakBoard(finish:done),
         Game.bingo=>_Bingo(done),

@@ -1,7 +1,7 @@
 name: live_audio_room
 description: BAYLO oyun ve sosyal alan önizlemesi.
 publish_to: 'none'
-version: 0.7.2+11
+version: 0.8.0+12
 
 environment:
   sdk: ">=3.4.0 <4.0.0"

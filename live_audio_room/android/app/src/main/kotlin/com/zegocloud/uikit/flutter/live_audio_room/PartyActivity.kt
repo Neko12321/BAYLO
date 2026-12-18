@@ -29,7 +29,7 @@ class PartyActivity : Activity() {
     @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        for (key in listOf("code","game","title","name","avatar")) {
+        for (key in listOf("code","game","title","name","avatar","practice")) {
             params.put(key,intent.getStringExtra(key).orEmpty())
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -124,7 +124,7 @@ class PartyActivity : Activity() {
             }
         }
         @JavascriptInterface fun award(game:String){
-            if(game !in setOf("draw","single","mole","song","bingo","cards"))return
+            if(game !in setOf("draw","single","mole","song","bingo","cards","chess","ludo","yuzbir","okey"))return
             runOnUiThread {
                 val now=android.os.SystemClock.elapsedRealtime()
                 if(now-lastAward>=3000 && finished.size<100) {
@@ -144,8 +144,8 @@ class PartyActivity : Activity() {
     }
     @Deprecated("Activity back")
     override fun onBackPressed() {
-        AlertDialog.Builder(this).setTitle("Sohbetten ayrıl?")
-            .setMessage(if(params.optString("code").isEmpty()) "Sen çıkınca masa herkes için kapanır." else "Ses ve oyun bağlantın kesilecek.")
+        AlertDialog.Builder(this).setTitle(if(params.optString("practice")=="1") "Oyundan çık?" else "Sohbetten ayrıl?")
+            .setMessage(if(params.optString("practice")=="1") "Antrenman kapanacak." else if(params.optString("code").isEmpty()) "Sen çıkınca masa herkes için kapanır." else "Ses ve oyun bağlantın kesilecek.")
             .setNegativeButton("Kal",null).setPositiveButton("Ayrıl"){_,_->leaveRoom()}.show()
     }
     override fun onStop(){

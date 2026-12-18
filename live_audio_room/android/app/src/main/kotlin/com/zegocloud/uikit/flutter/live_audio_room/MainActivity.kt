@@ -36,7 +36,7 @@ class MainActivity : FlutterActivity() {
                 result.error("busy", "Zaten bir masadasın.", null)
             } else {
                 val intent = Intent(this, PartyActivity::class.java)
-                for (field in listOf("game","name","code","title","avatar")) {
+                for (field in listOf("game","name","code","title","avatar","practice")) {
                     intent.putExtra(field, call.argument<String>(field)?.take(64))
                 }
                 pendingParty = result

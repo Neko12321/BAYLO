@@ -1,4 +1,4 @@
-# BAYLO 0.7.2 · Android
+# BAYLO 0.8.0 · Android
 
 ## İlk giriş
 
@@ -9,6 +9,14 @@ Yeni profilde altın, XP, seviye ve rozet sayıları sıfırdır. Tamamlanan her
 **Sohbet** sekmesi altı kişiye kadar davetli sesli masaları açar. Ayrıntılar ve iki telefonla test adımları [sesli masa kılavuzunda](BAYLO_VOICE_UI.md) bulunur. Oyunlar sekmesinde cihazda oynama ve sesli masa seçenekleri ayrı sunulur. Çılgın Uçuş tek kişiliktir. Çiz & Bil, Sohbet sekmesindedir.
 
 Mesaj sekmesinde yerel oyun ve görev bildirimleri bulunur. Keşfet sekmesinde arama ve 3D meydan vardır. Özel mesaj, sunucuya rapor gönderimi, aile üyeliği, ajans, VIP ödeme ve çevrimiçi arkadaş listesi bu yapılandırmada kapalıdır.
+
+## 0.8.0 masa oyunları
+
+101 Okey, Klasik Okey ve Ludo 2–4, Satranç 2 kişiyle oynanır. İki Okey türünde de dört koltuk doluyken **Eşli oyna** seçeneği açılır. İlk ve üçüncü koltuk A, ikinci ve dördüncü koltuk B takımındadır. Okey masaları tek el üzerinden sonuçlanır. Okey’de taşları sıralamak için **Seri diz** veya **Çift diz** seçilir. 101'de seçilen düzene göre uygun perler otomatik hesaplanır. Bir taşı seçip **Taş at** düğmesine basarak sıra devredilir.
+
+**Sesli masada oyna** ile açılan yeni masaya arkadaşlar **Kodla katıl** ile girer. Tüm telefonlarda bu oyunları destekleyen sürüm gerekir. Masa sahibi isteği kabul eder ve boş koltuklara isterse bot ekler. Her oyuncu hazır olduğunda oyun başlayabilir. Botlar dinlemez, mikrofona erişmez. **Botlarla oyna** ile çevrimdışı el doğrudan başlar. Oyun içindeki soru işaretinden masaya dönülebilir.
+
+Kurallar masa sahibinin telefonunda çalışır. Diğer oyunculara yalnızca kendi elleri ve açık oyun bilgileri gönderilir. Masa sahibi cihazının belleğinde tüm durum vardır. Sistem güvenilen arkadaşlarla küçük masalar içindir. Herkese açık eşleştirme ve kalıcı oyun sunucusu yoktur. Oyuncu ayrılırsa el iptal olur. İnternet üzerinden bağlantı bazı ağlarda kurulamayabilir.
 
 ## Derleme
 
@@ -53,7 +61,7 @@ Herkese açık derleme ortamına proje ayarlarını vermek istemiyorsanız 0.7.2
 
 ```sh
 python3 tools/sign_preview.py "$BUILD/app-debug.apk" "$PRIVATE/google-services.json" \
-  "$OUT/BAYLO-0.7.2-11-debug.apk" --jar "$BUILD/apksig.jar" --signing-dir "$PRIVATE"
+  "$OUT/BAYLO-0.8.0-12-debug.apk" --jar "$BUILD/apksig.jar" --signing-dir "$PRIVATE"
 ```
 
 Araç Android paket adını, sertifika parmak izini ve OAuth istemcisini kontrol eder. Ardından yalnızca gerekli istemci alanlarını imzalı uygulama varlıklarına ekler ve Android v2 ve v3 imzalarını doğrular. Uygulama, dış depolamadan veya URL üzerinden hesap yapılandırması almaz. Google etkinleştirilmeyecekse `--email-only` seçeneğiyle yalnızca Firebase e-posta girişi kullanılabilir. Uygulama bu işlem sırasında kullanıcı kaydı oluşturmaz, SMS göndermez ve herhangi bir sağlayıcı açmaz.

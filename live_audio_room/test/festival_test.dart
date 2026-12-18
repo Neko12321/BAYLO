@@ -288,7 +288,7 @@ void main() {
       expect(find.text('Sohbet Odası'), findsNothing);
       expect(find.text('Oyunlar'),findsOneWidget);
       expect(t.getTopLeft(find.text('Benim').last).dy,greaterThan(t.view.physicalSize.height-85));
-      expect(find.byKey(const ValueKey(Game.mole)).hitTestable(),findsOneWidget);
+      expect(find.byKey(const ValueKey(Game.yuzbir)).hitTestable(),findsOneWidget);
       expect(find.text('0'),findsWidgets);
       expect(find.byKey(const ValueKey(Game.mole)),findsOneWidget);
       await t.tap(find.text('Sohbet').last);
@@ -325,6 +325,8 @@ void main() {
       expect(t.getTopLeft(find.byType(Stage)).dy,0);
       await t.tap(find.text('BAYLO').last);
       await t.pumpAndSettle();
+      await t.ensureVisible(find.byKey(const ValueKey(Game.mole)));
+      await t.pumpAndSettle();
       await t.tap(find.byKey(const ValueKey(Game.mole)));
       await t.pumpAndSettle();
       expect(find.text('Sesli masada oyna'),findsOneWidget);
@@ -338,6 +340,20 @@ void main() {
       t.view.devicePixelRatio=1;
       t.view.physicalSize=const Size(340,700);
       addTearDown(t.view.reset);
+      if (g.isBoard) {
+        final opened=<String>[];
+        await t.pumpWidget(MaterialApp(home:GamePage(game:g,best:0,finish:(_){},
+          online:()=>opened.add('online'),practice:()=>opened.add('practice'),join:()=>opened.add('join'))));
+        await t.pumpAndSettle();
+        for (final title in ['Sesli masada oyna','Kodla katıl','Botlarla oyna']){
+          await t.ensureVisible(find.text(title));await t.pumpAndSettle();
+          await t.tap(find.text(title));await t.pumpAndSettle();
+        }
+        expect(opened,['online','join','practice']);
+        expect(partyModes[g.name]?.$1,g.title);
+        expect(t.takeException(),isNull);
+        return;
+      }
       await t.pumpWidget(MaterialApp(home:GamePage(game:g,best:0,finish:(_){})));
       await t.pumpAndSettle();
       await t.tap(find.text('Başla'));

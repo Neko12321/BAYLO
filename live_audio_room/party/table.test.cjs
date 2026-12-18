@@ -86,3 +86,76 @@ test('Full Batak deal validates turn, hidden hands and thirteen tricks',()=>{
     assert.equal(t.phase,'result');assert.equal(t.wins.reduce((a,b)=>a+b),13);
   }
 });
+
+const boards=require('./boards.js');
+const rulebook=require('./vendor/engines.js');
+test('Both Okey modes keep hands and the stock private and enforce turn order',()=>{
+  for(const mode of ['yuzbir','okey']){
+    const t=create(mode,4);
+    const v=t.view('0'),other=t.view('1');
+    assert.equal(v.board.rack.length,mode==='okey'?15:22);
+    assert(!other.board.rack.some(id=>v.board.rack.includes(id)));
+    assert.equal(v.board.racks,undefined);
+    assert.equal(v.board.drawPile,undefined);
+    const tx={t:'tile',n:t.nonce,value:{type:'discard',tile:v.board.rack[0]}};
+    assert(!t.act('1',tx));
+    assert(!t.act('0',{...tx,value:{type:'discard',tile:other.board.rack[0]}}));
+    assert(t.act('0',tx));
+    assert(!t.act('0',tx));
+    assert.equal(t.view('1').board.discards[0],tx.value.tile);
+    assert(t.act('1',{t:'tile',n:t.nonce,value:{type:'draw',from:'pile'}}));
+    assert.equal(t.view('0').board.drawn,null);
+    assert.equal(t.view('1').board.stock,v.board.stock-1);
+    t.drop('2');assert.equal(t.phase,'lobby');assert.equal(t.board,null);
+  }
+});
+test('Teams require four seats. A 101 opening must be unique, owned and worth at least 101',()=>{
+  const t=new Table({id:'0',name:'A'},'Grup','yuzbir');
+  while(boards.addBot(t)){}
+  assert.equal(t.players.length,4);
+  assert(!t.act('bot-0',{t:'teams',n:t.nonce}));
+  assert(t.act('0',{t:'teams',n:t.nonce}));
+  assert(t.begin());assert(t.view('0').board.teams);
+  const o=rulebook.okey.okey101;
+  const s=t.board.state=o.createGame({players:4,teams:true,seed:1,firstDealer:3,hands:1});
+  const pick=boards.proposal(s.racks[0],s.okey,false,true);
+  assert(pick.opens&&pick.value>=101);
+  const meld=melds=>t.act('0',{t:'tile',n:t.nonce,value:{type:'meld',melds}});
+  assert(!meld([pick.melds[0],pick.melds[0]]));assert(!meld([pick.melds[0]]));
+  assert(meld(pick.melds));
+  assert.equal(t.view('bot-2').board.table.length,pick.melds.length);
+  assert.equal(o.sideOf(s,0),o.sideOf(s,2));
+  assert.notEqual(o.sideOf(s,0),o.sideOf(s,1));
+});
+test('Ludo rejects out-of-turn rolling and validates the specific pawn',()=>{
+  const t=create('ludo');
+  assert(!t.act('1',{n:t.nonce,t:'roll'}));
+  assert(!t.act('0',{n:t.nonce,t:'pawn',value:0}));
+  t.board.state=rulebook.ludo.rollDie(t.board.state,()=>.95);
+  assert.equal(t.view('0').board.legal.length,4);
+  assert(!t.act('0',{n:t.nonce,t:'pawn',value:4}));
+  assert(t.act('0',{n:t.nonce,t:'pawn',value:2}));
+  assert.equal(t.view('1').board.pieces[0][2],0);
+  assert.equal(t.turn.id,'0');
+});
+test('Chess rejects illegal moves, awards checkmate once and resets cleanly',()=>{
+  const t=create('chess');
+  const move=value=>t.act(t.turn.id,{n:t.nonce,t:'piece',value});
+  assert(!move('g1g5'));assert(!move('e2e4q'));
+  assert(!t.act('1',{n:t.nonce,t:'piece',value:'e2e4'}));
+  for(const m of ['f2f3','e7e5','g2g4','d8h4'])assert(move(m));
+  assert.equal(t.phase,'result');assert.match(t.result,/Şah mat/);
+  assert.equal(t.players[1].score,25);assert(!move('d8h4'));
+  assert(t.act('0',{n:t.nonce,t:'reset'}));assert.equal(t.serial,1);
+});
+test('With bots each game can play to completion, then restart',()=>{
+  for(const mode of Object.keys(boards.modes)){
+    const t=new Table({id:'0',name:'A'},'Grup',mode);
+    while(boards.addBot(t)){}
+    assert(t.begin());t.players[0].bot=true;
+    for(let i=0;i<1800&&t.active;i++)assert(t.tick(Infinity),mode);
+    assert.equal(t.phase,'result',mode);assert(t.result);
+    assert(t.begin());assert.equal(t.phase,'board');
+  }
+});
+

@@ -30,7 +30,7 @@ let view=null,until=0,awardSerial=null,seenLog='',phaseKey='',lastGrid='';
 const nameOf=id=>view.players.find(p=>p.id===id)?.name||'Oyuncu';
 function clock(){
   if(!view)return;
-  el('clock').textContent=until?Math.max(0,Math.ceil((until-Date.now())/1000))+' sn':view.players.length+' / 6';
+  el('clock').textContent=until?Math.max(0,Math.ceil((until-Date.now())/1000))+' sn':view.players.length+' / '+(modes[view.mode][3]||6);
 }
 setInterval(clock,250);
 const colors=['#222047','#f23569','#ff9622','#0bbd8e','#2583ef','#784ad4','#ffffff'];
@@ -84,19 +84,20 @@ function showMembers(s){
   const members=el('members');members.replaceChildren();
   for(const p of s.players){
     const mine=p.id===me;
-    const actions=mine?[]:[[muted.has(p.id)?'Sesini aç':'Sadece bende sustur',()=>muteMember(p.id)]];
-    if(!mine&&owner)actions.push(['Masadan çıkar',()=>remove(p.id)]);
-    const seat=button('',()=>mine?toggleMic():ask(p.name,actions),'seat'+(p.mic?' on':'')+
-      (s.host===p.id?' owner':'')+(s.turn===p.id&&['draw','song','clue'].includes(s.phase)?' current':''));
+    const actions=mine||p.bot?[]:[[muted.has(p.id)?'Sesini aç':'Sadece bende sustur',()=>muteMember(p.id)]];
+    if(p.bot&&owner&&!s.active&&!practice)actions.push(['Botu kaldır',()=>command('removeBot',p.id)]);
+    if(!mine&&!p.bot&&owner)actions.push(['Masadan çıkar',()=>remove(p.id)]);
+    const seat=button('',()=>mine?toggleMic():actions.length?ask(p.name,actions):null,'seat'+(p.mic?' on':'')+
+      (s.host===p.id?' owner':'')+(s.turn===p.id&&['draw','song','clue','board'].includes(s.phase)?' current':''));
     const face=element('div',null,'face');
     if(p.avatar===0)face.append(image('penguin'));else face.textContent=['','🦊','🐳','🐼'][p.avatar]||'★';
     face.append(element('span',muted.has(p.id)?'×':p.mic?'▮ı▮':'–','flag'));
     seat.dataset.player=p.id;
-    seat.append(face,element('span',mine?'Sen':p.name,'nick'),
+    seat.append(face,element('span',(s.teams?(s.players.indexOf(p)%2?'B · ':'A · '):'')+(mine?'Sen':p.name),'nick'),
       element('small',s.active||s.phase==='result'?p.score+' puan':p.ready?'Hazır':'Bekliyor'));
     members.append(seat);
   }
-  if(!s.active)for(let i=s.players.length;i<6;i++){
+  if(!s.active&&!practice)for(let i=s.players.length;i<(modes[s.mode][3]||6);i++){
     const seat=button('',shareInvite,'seat empty');
     seat.append(element('div','+','face'),element('span','Davet et','nick'));members.append(seat);
   }
@@ -111,16 +112,17 @@ function render(state){
   const changed=key!==phaseKey;
   if(changed){
     phaseKey=key;boardCache=[];curve=null;pendingPoint=null;
-    el('main').scrollTop=0;
+    if(s.phase!=='board'||!document.body.classList.contains('playing-board'))el('main').scrollTop=0;
     if(s.phase==='draw')el('text').value='';
   }
   until=s.remaining>0?Date.now()+s.remaining:0;clock();
   el('session').hidden=false;el('joining').hidden=true;el('controls').hidden=false;
-  el('share').hidden=s.active;el('invite').hidden=s.active;
+  el('share').hidden=s.active||practice;el('invite').hidden=s.active||practice;
   el('title').textContent=s.title;
-  el('status').textContent=s.players.length+' kişi  ·  '+(owner?'Masa sahibi':'Davetli');
+  el('status').textContent=practice?'Çevrimdışı · Botlarla oyun':s.players.filter(p=>!p.bot).length+' kişi  ·  '+(owner?'Masa sahibi':'Davetli');
   el('game').textContent=modes[s.mode][0];
   document.body.classList.toggle('compact',s.active);
+  document.body.classList.toggle('playing-board',s.phase==='board');
   showMembers(s);
   const chatId=JSON.stringify(s.log);
   if(seenLog!==chatId){
@@ -135,10 +137,14 @@ function render(state){
   el('text').placeholder=s.phase==='draw'&&s.turn!==me?'Tahminini yaz':'Mesaj yaz';
   el('text').disabled=s.phase==='draw'&&(s.answered||s.turn===me);
   const box=el('play');const tools=el('tools');tools.replaceChildren();
-  if(s.active&&owner)tools.append(button('Turu bitir',()=>ask('Turu iptal et?',[['Masaya dön',()=>command('reset')]]),'soft wide'));
+  if(s.active&&owner&&s.phase!=='board')tools.append(button('Turu bitir',()=>ask('Turu iptal et?',[['Masaya dön',()=>command('reset')]]),'soft wide'));
   if(s.phase==='draw'&&!changed&&el('board')){
     el('drawcount').textContent=s.answerCount+' doğru tahmin';return;
   }
+  if(s.phase==='board'){
+    BoardUI.draw(s,box,changed);return;
+  }
+  BoardUI.reset();
   box.replaceChildren();
   const note=text=>box.append(element('p',text));
   const hero=(title,value)=>{
@@ -150,23 +156,25 @@ function render(state){
       [...s.players].sort((a,b)=>b.score-a.score).forEach((p,i)=>{
         const r=element('div',null,'stand');r.append(element('span',(i+1)+'. '+p.name),element('span',p.score+' puan'));box.append(r);
       });
-      if(owner)box.append(paletteButton('reset',null,'Oyun değiştir'));
+      if(owner)box.append(paletteButton('reset',null,practice?'Masa ayarları':'Oyun değiştir'));
     } else {
       note(modes[s.mode][2]);
       const menu=element('div',null,'menu');
-      for(const [mode,[title,min]] of Object.entries(modes)){
+      for(const [mode,[title,min,,max]] of Object.entries(modes)){
+        if(practice&&mode!==s.mode)continue;
         const b=button('',()=>owner?command('mode',null,{mode}):toast('Oyunu masa sahibi seçer.'),
           'choice'+(s.mode===mode?' chosen':''));
         b.dataset.mode=mode;b.ariaLabel=title;
-        b.append(mode==='draw'?element('span','🎨','brush'):image(mode),element('small',min+(mode==='cards'?' kişi':'–6 kişi')));
+        b.append(mode==='draw'?element('span','🎨','brush'):image(mode),element('small',min+(mode==='cards'||max===min?' kişi':'–'+(max||6)+' kişi')));
         if(mode==='draw')b.insertBefore(element('span',title),b.lastChild);
         menu.append(b);
       }
-      box.append(menu);
+      if(!practice)box.append(menu);
     }
+    if(BoardGames.has(s.mode))BoardUI.lobby(s,box);
     if(owner){
       const missing=modes[s.mode][1]-s.players.length;
-      const label=missing>0?missing+' kişi daha gerekli':s.mode==='cards'&&s.players.length>4?'Batak için 4 kişi gerekli':
+      const label=s.players.length>(modes[s.mode][3]||6)?'En fazla '+modes[s.mode][3]+' oyuncu':missing>0?missing+' kişi daha gerekli':s.mode==='cards'&&s.players.length>4?'Batak için 4 kişi gerekli':
         s.canStart?'Oyunu başlat':'Oyuncular hazırlanıyor';
       box.append(paletteButton('start',null,label,'wide',!s.canStart));
     } else box.append(paletteButton('ready',null,player.ready?'Hazırım ✓':'Hazırım','wide'));

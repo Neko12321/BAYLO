@@ -34,19 +34,48 @@ async function run(){
   const browser=await chromium.launch({executablePath,headless:true,args:[
     '--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required',
     '--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
-  async function open(name,code){
+  async function open(name,code,game='draw',practice='0'){
     const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,permissions:['microphone']});
     page.setDefaultTimeout(14000);
     page.on('pageerror',e=>{console.error('page error',e.message);fatal.push(e.message)});
     page.on('console',msg=>{if(msg.type()==='error')console.log('console',msg.text().slice(0,180))});
     await page.addInitScript(data=>{
       window.Baylo={config:()=>JSON.stringify(data),share:()=>{},copy:()=>{},leave:()=>{},award:()=>{}};
-    },{name,code,title:'Oyun gecesi',game:'draw',avatar:code?'1':'0'});
+    },{name,code,title:'Oyun gecesi',game,practice,avatar:code?'1':'0'});
     await page.goto('http://127.0.0.1:9124/index.html');
     return page;
   }
   fs.mkdirSync('build/screens',{recursive:true});
   try{
+    for(const mode of ['yuzbir','okey','chess','ludo']){
+      const p=await open('Oyuncu','',mode,'1');
+      await p.waitForSelector('.playing-board #play .b-info');
+      assert.equal(await p.evaluate(()=>!!peer||!!stream),false);
+      assert.equal(await p.locator('#controls').isVisible(),false);
+      assert.equal(await p.locator('.seat').count(),mode==='chess'?2:4);
+      await p.screenshot({path:'build/screens/BAYLO-'+mode+'.png'});
+      if(mode==='chess'){
+        await p.click('[data-square=e2]');await p.click('[data-square=e4]');
+        await until(p,()=>view.turn===me&&view.board.number===2);
+      }else if(mode==='ludo'){
+        await p.click('.roll');
+        await until(p,()=>view.board.die>0);
+        if(await p.locator('.pawn.can').count()){
+          await p.locator('.pawn.can').first().click();
+          await until(p,()=>view.board.pieces[0].some(v=>v>=0));
+        }
+      }else {
+        await p.getByText('Çift diz',{exact:true}).click();
+        assert.equal(await p.locator('.rack .tile').count(),mode==='okey'?15:22);
+        await p.locator('.rack .tile').first().click();
+        await p.click('button.throw');
+        await until(p,()=>view.board.discards[0]!=null);
+      }
+      await p.setViewportSize({width:320,height:568});
+      assert(await p.evaluate(()=>el('main').scrollWidth<=el('main').clientWidth));
+      await p.close();
+    }
+    console.log('Four offline boards rendered and played at mobile sizes');
     const a=await open('Sahip','');
     await a.waitForSelector('#copy');
     const code=await a.evaluate(()=>document.querySelector('#code').textContent.replaceAll(' ',''));
@@ -77,6 +106,37 @@ async function run(){
     await until(b,()=>boardCache.length>1);
     await b.fill('#text',word);await b.press('#text','Enter');
     await until(b,()=>view.phase==='between');
+    await a.evaluate(()=>command('reset'));
+    for(const mode of ['yuzbir','okey','ludo','chess']){
+      await a.click('[data-mode='+mode+']');
+      await b.waitForSelector('[data-mode='+mode+'].chosen');
+      await b.getByText('Hazırım',{exact:true}).click();
+      await a.getByText('Oyunu başlat',{exact:true}).click();
+      await b.waitForSelector('.b-info');
+      if(mode==='yuzbir'||mode==='okey'){
+        const hands=await Promise.all([a,b].map(p=>p.evaluate(()=>view.board.rack)));
+        assert(!hands[0].some(id=>hands[1].includes(id)));
+        await a.locator('.rack .tile').first().click();
+        await a.click('button.throw');
+        await b.click('button.pile:not(.discard)');
+        await until(b,()=>view.board.rack.length===view.board.counts[0]+1);
+        await b.locator('.rack .tile').first().click();await b.click('button.throw');
+        await until(a,()=>view.turn===me);
+      }else if(mode==='ludo'){
+        await a.click('.roll');
+        await until(b,()=>view.board.die>0);
+      }else{
+        for(const [p,src,dst] of [[a,'e2','e4'],[b,'e7','e5']]){
+          await until(p,()=>view.turn===me);
+          await p.click('[data-square='+src+']');await p.click('[data-square='+dst+']');
+        }
+        await until(a,()=>view.board.last==='e7e5');
+      }
+      assert(await b.evaluate(()=>[...incoming.values()].some(x=>x.call.peerConnection.connectionState==='connected')));
+      await a.evaluate(()=>command('reset'));
+      await b.waitForSelector('.menu');
+    }
+    console.log('All four boards replicated between peers with audio active');
     await b.evaluate(()=>window.muteForBackground());
     await until(a,()=>incoming.size===0);
     assert.equal(await b.evaluate(()=>!!stream),false);
